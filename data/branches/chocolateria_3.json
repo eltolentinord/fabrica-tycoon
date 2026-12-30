@@ -1,0 +1,743 @@
+{
+  "save_version": 3,
+  "branch": {
+    "id": "donuts_3",
+    "name": "CHOCOLATERÍA REAL",
+    "theme": "cacao",
+    "plantation_theme": "cacao",
+    "plantation_label": "ATRAPAR CACAO",
+    "tool_label": "PLANTA",
+    "harvest_item": "cacao",
+    "harvest_label": "CACAO",
+    "raw_sellable_item": "",
+    "base_product": "barra_clasica",
+    "mid_product": "bombon_relleno",
+    "top_product": "caja_lujo",
+    "tray_labels": [
+      "BARRA",
+      "BOMBÓN",
+      "CAJA"
+    ],
+    "dining_label": "SALÓN REAL",
+    "table_centers": [
+      [
+        -8.2,
+        0.0,
+        5.6
+      ],
+      [
+        -5.2,
+        0.0,
+        5.6
+      ],
+      [
+        -2.2,
+        0.0,
+        5.6
+      ]
+    ],
+    "gimmick": "combo",
+    "missions": [
+      {
+        "event": "harvest",
+        "target": 10,
+        "reward": 8000,
+        "label": "Cosecha cacao"
+      },
+      {
+        "event": "produce_masa",
+        "target": 6,
+        "reward": 16000,
+        "label": "Tuesta granos"
+      },
+      {
+        "event": "sell",
+        "target": 8,
+        "reward": 35000,
+        "label": "Vende chocolates"
+      },
+      {
+        "event": "tip",
+        "target": 3,
+        "reward": 55000,
+        "label": "Propinas salón"
+      },
+      {
+        "event": "upgrade",
+        "target": 1,
+        "reward": 80000,
+        "label": "Mejora planta"
+      },
+      {
+        "event": "sell",
+        "target": 20,
+        "reward": 140000,
+        "label": "Vende cajas"
+      }
+    ]
+  },
+  "game": {
+    "title": "Chocolatería Real",
+    "start_money": 600,
+    "tip_window": 10.0,
+    "tip_bonus": 0.35,
+    "customer_interval": 2.1
+  },
+  "items": {
+    "cacao": {
+      "name": "Cacao",
+      "color": "#92400E",
+      "base_value": 0,
+      "kind": "ingredient",
+      "quality": 0
+    },
+    "grano_tostado": {
+      "name": "Grano tostado",
+      "color": "#78350F",
+      "base_value": 0,
+      "kind": "ingredient",
+      "quality": 0
+    },
+    "barra_clasica": {
+      "name": "Barra clásica",
+      "color": "#B45309",
+      "base_value": 900,
+      "kind": "product",
+      "quality": 1
+    },
+    "bombon_relleno": {
+      "name": "Bombón relleno",
+      "color": "#D97706",
+      "base_value": 2400,
+      "kind": "product",
+      "quality": 2
+    },
+    "caja_lujo": {
+      "name": "Caja de lujo",
+      "color": "#FACC15",
+      "base_value": 6000,
+      "kind": "product",
+      "quality": 3
+    }
+  },
+  "customers": {
+    "goloso": {
+      "name": "Goloso",
+      "mult": 1.0,
+      "patience": 45.0,
+      "min_quality": 1,
+      "weight": 40,
+      "bulk_count": 5,
+      "uniform": "#2563EB",
+      "cap": "#FACC15",
+      "arrives_by_car": false
+    },
+    "catador": {
+      "name": "Catador",
+      "mult": 1.35,
+      "patience": 40.0,
+      "min_quality": 2,
+      "requires_machine": "glazer",
+      "weight": 35,
+      "bulk_count": 6,
+      "uniform": "#1E3A8A",
+      "cap": "#F59E0B",
+      "arrives_by_car": false
+    },
+    "embajador": {
+      "name": "Embajador",
+      "mult": 1.75,
+      "patience": 38.0,
+      "min_quality": 3,
+      "requires_machine": "decorator",
+      "weight": 28,
+      "bulk_count": 6,
+      "uniform": "#0F172A",
+      "cap": "#FDE047",
+      "arrives_by_car": true
+    }
+  },
+  "machines": {
+    "flour_silo": {
+      "title": "Arboleda de cacao",
+      "is_plantation": true,
+      "source": true,
+      "infinite_source": true,
+      "output_type": "cacao",
+      "position": [
+        -19.5,
+        0.0,
+        -1.5
+      ]
+    },
+    "mixer": {
+      "title": "Tostadora real",
+      "model": "cacao_roaster",
+      "price": 250,
+      "slot": "mixer",
+      "position": [
+        -8.2,
+        0.0,
+        -7.0
+      ],
+      "input_offset": [
+        -1.95,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        0.0,
+        0.0,
+        2.05
+      ],
+      "color": "#2563EB",
+      "inputs": {
+        "cacao": 2
+      },
+      "output_type": "grano_tostado",
+      "output_qty": 1,
+      "process_time": 2.6,
+      "max_input": 24,
+      "max_output": 24,
+      "max_health": 160,
+      "wear_per_second": 0.9,
+      "repair_cost": 120,
+      "upgrade_base_price": 8000,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "oven": {
+      "title": "Prensa cacao",
+      "model": "choco_bar_press",
+      "price": 1200,
+      "slot": "oven",
+      "position": [
+        -7.6,
+        0.0,
+        1.6
+      ],
+      "input_offset": [
+        0.0,
+        0.0,
+        -2.05
+      ],
+      "output_offset": [
+        2.05,
+        0.0,
+        0.0
+      ],
+      "color": "#92400E",
+      "inputs": {
+        "grano_tostado": 1
+      },
+      "output_type": "barra_clasica",
+      "output_qty": 1,
+      "process_time": 2.6,
+      "max_input": 24,
+      "max_output": 24,
+      "max_health": 160,
+      "wear_per_second": 0.99,
+      "repair_cost": 220,
+      "upgrade_base_price": 16000,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "glazer": {
+      "title": "Rueda bombones",
+      "model": "choco_truffle_wheel",
+      "price": 18000,
+      "slot": "glazer",
+      "position": [
+        7.8,
+        0.0,
+        -6.2
+      ],
+      "input_offset": [
+        -2.05,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        0.0,
+        0.0,
+        2.05
+      ],
+      "color": "#D97706",
+      "inputs": {
+        "barra_clasica": 1
+      },
+      "output_type": "bombon_relleno",
+      "output_qty": 1,
+      "process_time": 3.4,
+      "max_input": 24,
+      "max_output": 24,
+      "max_health": 160,
+      "wear_per_second": 1.08,
+      "repair_cost": 450,
+      "upgrade_base_price": 38000,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "decorator": {
+      "title": "Atelier regalo",
+      "model": "choco_gift_atelier",
+      "price": 60000,
+      "slot": "decorator",
+      "position": [
+        7.8,
+        0.0,
+        0.8
+      ],
+      "input_offset": [
+        -2.05,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        0.0,
+        0.0,
+        2.05
+      ],
+      "color": "#FACC15",
+      "inputs": {
+        "barra_clasica": 1
+      },
+      "output_type": "caja_lujo",
+      "output_qty": 1,
+      "process_time": 4.2,
+      "max_input": 24,
+      "max_output": 24,
+      "max_health": 160,
+      "wear_per_second": 1.17,
+      "repair_cost": 750,
+      "upgrade_base_price": 75000,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "counter": {
+      "title": "Boutique Real",
+      "price": 120,
+      "counter": true,
+      "slot": "counter",
+      "position": [
+        6.4,
+        0.0,
+        6.2
+      ],
+      "color": "#2563EB",
+      "inputs": {},
+      "max_items": 30,
+      "repair_cost": 0
+    }
+  },
+  "pads": [
+    {
+      "id": "pad_mixer",
+      "type": "unlock",
+      "target": "mixer",
+      "slot": "mixer",
+      "title": "TOSTADORA REAL",
+      "price": 250,
+      "position": [
+        -8.2,
+        0.0,
+        -7.0
+      ]
+    },
+    {
+      "id": "pad_counter",
+      "type": "unlock",
+      "target": "counter",
+      "slot": "counter",
+      "title": "ABRIR BOUTIQUE",
+      "price": 120,
+      "position": [
+        5.6,
+        0.0,
+        4.15
+      ]
+    },
+    {
+      "id": "pad_oven",
+      "type": "unlock",
+      "target": "oven",
+      "slot": "oven",
+      "title": "PRENSA CACAO",
+      "price": 1200,
+      "position": [
+        -7.6,
+        0.0,
+        1.6
+      ]
+    },
+    {
+      "id": "pad_renovation",
+      "type": "unlock",
+      "target": "renovation",
+      "slot": "renovation",
+      "title": "SALÓN DORADO",
+      "price": 8500,
+      "position": [
+        2.8,
+        0.0,
+        -2.6
+      ]
+    },
+    {
+      "id": "pad_upg_carry",
+      "type": "upgrade",
+      "target": "carry",
+      "title": "COFRE DE CACAO",
+      "icon": "+5",
+      "desc": "Aumenta +5 tu capacidad máxima de cacao y cajas reales.",
+      "price": 14000,
+      "amount": 5,
+      "position": [
+        -2.8,
+        0.0,
+        -2.2
+      ]
+    },
+    {
+      "id": "pad_glazer",
+      "type": "unlock",
+      "target": "glazer",
+      "slot": "glazer",
+      "title": "RUEDA BOMBONES",
+      "price": 18000,
+      "position": [
+        7.8,
+        0.0,
+        -6.2
+      ]
+    },
+    {
+      "id": "pad_upg_speed",
+      "type": "upgrade",
+      "target": "speed",
+      "title": "BOTAS REALES",
+      "icon": "VEL",
+      "desc": "Muévete a máxima velocidad entre la arboleda y la boutique.",
+      "price": 28000,
+      "amount": 0.9,
+      "position": [
+        3.2,
+        0.0,
+        -6.6
+      ]
+    },
+    {
+      "id": "pad_decorator",
+      "type": "unlock",
+      "target": "decorator",
+      "slot": "decorator",
+      "title": "ATELIER REGALO",
+      "price": 60000,
+      "position": [
+        7.8,
+        0.0,
+        0.8
+      ]
+    },
+    {
+      "id": "pad_upg_value",
+      "type": "upgrade",
+      "target": "sell_value",
+      "title": "CACAO PREMIUM",
+      "icon": "+25%",
+      "desc": "Aumenta +25% el precio de venta de todas tus creaciones.",
+      "price": 85000,
+      "amount": 1.25,
+      "position": [
+        3.2,
+        0.0,
+        -6.6
+      ]
+    },
+    {
+      "id": "pad_upg_marketing",
+      "type": "upgrade",
+      "target": "marketing",
+      "title": "PRENSA REAL",
+      "icon": "VIP",
+      "desc": "Multiplica la llegada de catadores y embajadores VIP.",
+      "price": 120000,
+      "amount": 2,
+      "position": [
+        3.2,
+        0.0,
+        3.0
+      ]
+    },
+    {
+      "id": "pad_worker_corn",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_mixer",
+        "pad_counter",
+        "pad_oven"
+      ],
+      "target": "worker_corn",
+      "title": "COSECHADOR",
+      "price": 25000,
+      "role_name": "CACAO",
+      "role_color": "#B45309",
+      "role_items": [
+        "cacao"
+      ],
+      "position": [
+        -10.3,
+        0.0,
+        -4.8
+      ]
+    },
+    {
+      "id": "pad_worker_dough",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_oven",
+        "pad_renovation"
+      ],
+      "target": "worker_dough",
+      "title": "TOSTADOR",
+      "price": 48000,
+      "role_name": "GRANO",
+      "role_color": "#2563EB",
+      "role_items": [
+        "grano_tostado"
+      ],
+      "position": [
+        -4.6,
+        0.0,
+        -4.6
+      ]
+    },
+    {
+      "id": "pad_worker_baker",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_glazer"
+      ],
+      "target": "worker_baker",
+      "title": "CHOCOLATERO",
+      "price": 95000,
+      "role_name": "SURTIDO",
+      "role_color": "#D97706",
+      "role_items": [
+        "barra_clasica"
+      ],
+      "position": [
+        -3.4,
+        0.0,
+        1.6
+      ]
+    },
+    {
+      "id": "pad_worker_seller",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_decorator"
+      ],
+      "target": "worker_seller",
+      "title": "MAYORDOMO",
+      "price": 160000,
+      "role_name": "VITRINA",
+      "role_color": "#FACC15",
+      "role_mode": "counter",
+      "role_items": [
+        "barra_clasica",
+        "bombon_relleno",
+        "caja_lujo"
+      ],
+      "position": [
+        3.9,
+        0.0,
+        0.4
+      ]
+    },
+    {
+      "id": "pad_c_turbine",
+      "type": "upgrade",
+      "target": "machine_speed",
+      "title": "TURBINA DE CALOR",
+      "icon": "TUR",
+      "desc": "Acelera +45% la tostadora, prensa, templadora y empacadora.",
+      "price": 220000,
+      "amount": 1.45,
+      "position": [
+        -2.8,
+        0.0,
+        -2.2
+      ]
+    },
+    {
+      "id": "pad_c_double_mold",
+      "type": "upgrade",
+      "target": "machine_output",
+      "title": "MOLDE DOBLE",
+      "icon": "X2",
+      "desc": "Cada máquina fabrica +1 chocolate adicional por ciclo.",
+      "price": 380000,
+      "amount": 1,
+      "position": [
+        2.8,
+        0.0,
+        -2.6
+      ]
+    },
+    {
+      "id": "pad_c_diamond_gears",
+      "type": "upgrade",
+      "target": "machine_wear",
+      "title": "ENGRANAJES ORO",
+      "icon": "-50%",
+      "desc": "Reduce a la mitad el desgaste y paradas de todas las máquinas.",
+      "price": 560000,
+      "amount": 0.5,
+      "position": [
+        3.2,
+        0.0,
+        3.0
+      ]
+    },
+    {
+      "id": "pad_c_shaker_pro",
+      "type": "upgrade",
+      "target": "harvest_speed",
+      "title": "SACUDIDOR PRO",
+      "icon": "CAC",
+      "desc": "Sacude árboles ×1.7 más rápido con +1 mazorca extra por golpe.",
+      "price": 820000,
+      "amount": 1.7,
+      "position": [
+        -2.8,
+        0.0,
+        -2.2
+      ]
+    },
+    {
+      "id": "pad_c_vault_trays",
+      "type": "upgrade",
+      "target": "machine_capacity",
+      "title": "BÓVEDAS XXL",
+      "icon": "+20",
+      "desc": "Añade +20 de capacidad a las entradas y salidas de cada máquina.",
+      "price": 1200000,
+      "amount": 20,
+      "position": [
+        3.2,
+        0.0,
+        -6.6
+      ]
+    },
+    {
+      "id": "pad_c_auto_engineer",
+      "type": "upgrade",
+      "target": "auto_repair",
+      "title": "INGENIERO AUTO",
+      "icon": "FIX",
+      "desc": "Repara cualquier máquina averiada automáticamente en 2.5 s.",
+      "price": 1750000,
+      "amount": 1,
+      "position": [
+        3.2,
+        0.0,
+        -6.6
+      ]
+    },
+    {
+      "id": "pad_c_royal_team",
+      "type": "upgrade",
+      "target": "worker_boost",
+      "title": "FLOTA ELITE",
+      "icon": "BOT",
+      "desc": "Los ayudantes trabajan con mayor eficiencia, cargan +5 extras y aceleran la producción +8%.",
+      "price": 2400000,
+      "amount": 5,
+      "position": [
+        3.2,
+        0.0,
+        3.0
+      ]
+    },
+    {
+      "id": "pad_c_choco_fountain",
+      "type": "upgrade",
+      "target": "sell_value",
+      "title": "FUENTE DE CACAO",
+      "icon": "+35%",
+      "desc": "Instala la fuente real y sube +35% el valor de cada caja vendida.",
+      "price": 3400000,
+      "amount": 1.35,
+      "position": [
+        -2.8,
+        0.0,
+        -2.2
+      ]
+    },
+    {
+      "id": "pad_c_grand_display",
+      "type": "upgrade",
+      "target": "counter_stock",
+      "title": "GALERÍA REAL",
+      "icon": "+20",
+      "desc": "Aumenta +20 la capacidad total de la vitrina real.",
+      "price": 4800000,
+      "amount": 20,
+      "position": [
+        3.2,
+        0.0,
+        3.0
+      ]
+    },
+    {
+      "id": "pad_c_triple_mold",
+      "type": "upgrade",
+      "target": "machine_output",
+      "title": "PRENSA TRIPLE",
+      "icon": "+1",
+      "desc": "Suma otro +1 de producción en cada ciclo de todas las máquinas.",
+      "price": 6800000,
+      "amount": 1,
+      "position": [
+        2.8,
+        0.0,
+        -2.6
+      ]
+    },
+    {
+      "id": "pad_c_gold_tips",
+      "type": "upgrade",
+      "target": "tip_bonus_extra",
+      "title": "PROPINA REAL",
+      "icon": "TIP",
+      "desc": "Suma +50% a las propinas de embajadores y el salón dorado.",
+      "price": 9500000,
+      "amount": 0.5,
+      "position": [
+        3.2,
+        0.0,
+        -6.6
+      ]
+    },
+    {
+      "id": "pad_c_royal_crown",
+      "type": "upgrade",
+      "target": "empire_boost",
+      "title": "CORONA IMPERIAL",
+      "icon": "ORO",
+      "desc": "La joya final: +60% valor, +30% velocidad máquinas y más VIPs.",
+      "price": 15000000,
+      "amount": 1.6,
+      "position": [
+        2.8,
+        0.0,
+        -2.6
+      ]
+    }
+  ]
+}

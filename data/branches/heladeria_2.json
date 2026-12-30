@@ -1,0 +1,735 @@
+{
+  "save_version": 3,
+  "branch": {
+    "id": "donuts_2",
+    "name": "HELADERÍA POP",
+    "theme": "strawberry",
+    "plantation_theme": "strawberry",
+    "plantation_label": "PESCA DE FRESAS",
+    "tool_label": "CAÑA",
+    "harvest_item": "fresa",
+    "harvest_label": "FRESA",
+    "raw_sellable_item": "",
+    "base_product": "helado_clasico",
+    "mid_product": "helado_cubierto",
+    "top_product": "sundae_deluxe",
+    "tray_labels": [
+      "CLÁSICO",
+      "CHOCO",
+      "SUNDAE"
+    ],
+    "dining_label": "TERRAZA",
+    "table_centers": [
+      [
+        -8.0,
+        0.0,
+        2.6
+      ],
+      [
+        -4.6,
+        0.0,
+        2.6
+      ]
+    ],
+    "gimmick": "heat_wave",
+    "missions": [
+      {
+        "event": "harvest",
+        "target": 10,
+        "reward": 1800,
+        "label": "Recoge fresas"
+      },
+      {
+        "event": "produce_masa",
+        "target": 6,
+        "reward": 3500,
+        "label": "Exprime pulpa"
+      },
+      {
+        "event": "sell",
+        "target": 8,
+        "reward": 7500,
+        "label": "Vende helados"
+      },
+      {
+        "event": "tip",
+        "target": 3,
+        "reward": 12000,
+        "label": "Propinas terraza"
+      },
+      {
+        "event": "upgrade",
+        "target": 1,
+        "reward": 18000,
+        "label": "Mejora máquinas"
+      },
+      {
+        "event": "sell",
+        "target": 20,
+        "reward": 32000,
+        "label": "Vende helados"
+      }
+    ]
+  },
+  "game": {
+    "title": "Heladería Pop",
+    "start_money": 250,
+    "tip_window": 9.0,
+    "tip_bonus": 0.3,
+    "customer_interval": 2.4
+  },
+  "items": {
+    "fresa": {
+      "name": "Fresa",
+      "color": "#F43F5E",
+      "base_value": 0,
+      "kind": "ingredient",
+      "quality": 0
+    },
+    "pulpa_fria": {
+      "name": "Pulpa fría",
+      "color": "#FDA4AF",
+      "base_value": 0,
+      "kind": "ingredient",
+      "quality": 0
+    },
+    "helado_clasico": {
+      "name": "Helado clásico",
+      "color": "#FEF3C7",
+      "base_value": 180,
+      "kind": "product",
+      "quality": 1
+    },
+    "helado_cubierto": {
+      "name": "Helado cubierto",
+      "color": "#92400E",
+      "base_value": 450,
+      "kind": "product",
+      "quality": 2
+    },
+    "sundae_deluxe": {
+      "name": "Sundae deluxe",
+      "color": "#E879F9",
+      "base_value": 1100,
+      "kind": "product",
+      "quality": 3
+    }
+  },
+  "customers": {
+    "turista": {
+      "name": "Turista",
+      "mult": 1.0,
+      "patience": 45.0,
+      "min_quality": 1,
+      "weight": 45,
+      "uniform": "#FB7185",
+      "cap": "#FDE047",
+      "arrives_by_car": false
+    },
+    "estudiante": {
+      "name": "Estudiante",
+      "mult": 1.25,
+      "patience": 40.0,
+      "min_quality": 2,
+      "requires_machine": "glazer",
+      "weight": 35,
+      "uniform": "#A78BFA",
+      "cap": "#38BDF8",
+      "arrives_by_car": false
+    },
+    "critico": {
+      "name": "Crítico",
+      "mult": 1.6,
+      "patience": 36.0,
+      "min_quality": 3,
+      "requires_machine": "decorator",
+      "weight": 25,
+      "uniform": "#BE185D",
+      "cap": "#FBCFE8",
+      "arrives_by_car": true
+    }
+  },
+  "machines": {
+    "flour_silo": {
+      "title": "Huerto de fresas",
+      "is_plantation": true,
+      "source": true,
+      "infinite_source": true,
+      "output_type": "fresa",
+      "position": [
+        -19.5,
+        0.0,
+        -1.5
+      ]
+    },
+    "mixer": {
+      "title": "Exprimidor",
+      "model": "strawberry_juicer",
+      "price": 80,
+      "slot": "mixer",
+      "position": [
+        -7.2,
+        0.0,
+        -3.5
+      ],
+      "input_offset": [
+        -1.6,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        0.0,
+        0.0,
+        1.65
+      ],
+      "color": "#FB7185",
+      "inputs": {
+        "fresa": 2
+      },
+      "output_type": "pulpa_fria",
+      "output_qty": 1,
+      "process_time": 2.8,
+      "max_input": 22,
+      "max_output": 22,
+      "max_health": 140,
+      "wear_per_second": 0.9,
+      "repair_cost": 40,
+      "upgrade_base_price": 1800,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "oven": {
+      "title": "Batidora fría",
+      "model": "oven",
+      "price": 450,
+      "slot": "oven",
+      "position": [
+        -1.5,
+        0.0,
+        -0.4
+      ],
+      "input_offset": [
+        -1.6,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        1.6,
+        0.0,
+        0.0
+      ],
+      "color": "#38BDF8",
+      "inputs": {
+        "pulpa_fria": 1
+      },
+      "output_type": "helado_clasico",
+      "output_qty": 1,
+      "process_time": 2.8,
+      "max_input": 22,
+      "max_output": 22,
+      "max_health": 140,
+      "wear_per_second": 0.99,
+      "repair_cost": 65,
+      "upgrade_base_price": 3800,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "glazer": {
+      "title": "Bañadora choco",
+      "model": "glazer",
+      "price": 4200,
+      "slot": "glazer",
+      "position": [
+        2.8,
+        0.0,
+        -4.2
+      ],
+      "input_offset": [
+        -1.6,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        0.0,
+        0.0,
+        1.6
+      ],
+      "color": "#92400E",
+      "inputs": {
+        "helado_clasico": 1
+      },
+      "output_type": "helado_cubierto",
+      "output_qty": 1,
+      "process_time": 3.6,
+      "max_input": 22,
+      "max_output": 22,
+      "max_health": 140,
+      "wear_per_second": 1.08,
+      "repair_cost": 120,
+      "upgrade_base_price": 8500,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "decorator": {
+      "title": "Torre toppings",
+      "model": "decorator",
+      "price": 14000,
+      "slot": "decorator",
+      "position": [
+        7.8,
+        0.0,
+        -1.6
+      ],
+      "input_offset": [
+        -1.6,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        0.0,
+        0.0,
+        1.6
+      ],
+      "color": "#E879F9",
+      "inputs": {
+        "helado_clasico": 1
+      },
+      "output_type": "sundae_deluxe",
+      "output_qty": 1,
+      "process_time": 4.4,
+      "max_input": 22,
+      "max_output": 22,
+      "max_health": 140,
+      "wear_per_second": 1.17,
+      "repair_cost": 180,
+      "upgrade_base_price": 16000,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "counter": {
+      "title": "Vitrina fría",
+      "price": 40,
+      "counter": true,
+      "slot": "counter",
+      "position": [
+        5.6,
+        0.0,
+        5.75
+      ],
+      "color": "#F472B6",
+      "inputs": {},
+      "max_items": 26,
+      "repair_cost": 0
+    }
+  },
+  "pads": [
+    {
+      "id": "pad_mixer",
+      "type": "unlock",
+      "target": "mixer",
+      "slot": "mixer",
+      "title": "EXPRIMIDOR",
+      "price": 80,
+      "position": [
+        -7.2,
+        0.0,
+        -3.5
+      ]
+    },
+    {
+      "id": "pad_counter",
+      "type": "unlock",
+      "target": "counter",
+      "slot": "counter",
+      "title": "ABRIR HELADERÍA",
+      "price": 40,
+      "position": [
+        5.6,
+        0.0,
+        4.15
+      ]
+    },
+    {
+      "id": "pad_oven",
+      "type": "unlock",
+      "target": "oven",
+      "slot": "oven",
+      "title": "BATIDORA FRÍA",
+      "price": 450,
+      "position": [
+        -1.5,
+        0.0,
+        -0.4
+      ]
+    },
+    {
+      "id": "pad_renovation",
+      "type": "unlock",
+      "target": "renovation",
+      "slot": "renovation",
+      "title": "DECORAR TERRAZA",
+      "price": 2200,
+      "position": [
+        3.2,
+        0.0,
+        2.2
+      ]
+    },
+    {
+      "id": "pad_upg_carry",
+      "type": "upgrade",
+      "target": "carry",
+      "title": "HIELERA GRANDE",
+      "icon": "+4",
+      "desc": "Aumenta +4 tu capacidad de fresas y helados por viaje.",
+      "price": 3200,
+      "amount": 4,
+      "position": [
+        -9.2,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_glazer",
+      "type": "unlock",
+      "target": "glazer",
+      "slot": "glazer",
+      "title": "BAÑADORA CHOCO",
+      "price": 4200,
+      "position": [
+        2.8,
+        0.0,
+        -4.2
+      ]
+    },
+    {
+      "id": "pad_upg_speed",
+      "type": "upgrade",
+      "target": "speed",
+      "title": "PATINES POP",
+      "icon": "VEL",
+      "desc": "Deslízate más rápido entre el huerto y la vitrina.",
+      "price": 6500,
+      "amount": 0.75,
+      "position": [
+        -6.7,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_decorator",
+      "type": "unlock",
+      "target": "decorator",
+      "slot": "decorator",
+      "title": "TORRE TOPPINGS",
+      "price": 14000,
+      "position": [
+        7.8,
+        0.0,
+        -1.6
+      ]
+    },
+    {
+      "id": "pad_upg_value",
+      "type": "upgrade",
+      "target": "sell_value",
+      "title": "CREMA ARTESANAL",
+      "icon": "+20%",
+      "desc": "Sube +20% el precio de todos los helados y sundaes.",
+      "price": 18000,
+      "amount": 1.2,
+      "position": [
+        -4.2,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_upg_marketing",
+      "type": "upgrade",
+      "target": "marketing",
+      "title": "NEÓN DE VERANO",
+      "icon": "VIP",
+      "desc": "Atrae turistas y críticos con mayor frecuencia.",
+      "price": 24000,
+      "amount": 2,
+      "position": [
+        -1.7,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_worker_corn",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_mixer",
+        "pad_counter",
+        "pad_oven"
+      ],
+      "target": "worker_corn",
+      "title": "RECOLECTOR",
+      "price": 6000,
+      "role_name": "FRESAS",
+      "role_color": "#FB7185",
+      "role_items": [
+        "fresa"
+      ],
+      "position": [
+        -9.2,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "id": "pad_worker_dough",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_oven",
+        "pad_renovation"
+      ],
+      "target": "worker_dough",
+      "title": "PULPERO",
+      "price": 12000,
+      "role_name": "PULPA",
+      "role_color": "#FDA4AF",
+      "role_items": [
+        "pulpa_fria"
+      ],
+      "position": [
+        -4.6,
+        0.0,
+        -3.8
+      ]
+    },
+    {
+      "id": "pad_worker_baker",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_glazer"
+      ],
+      "target": "worker_baker",
+      "title": "HELADERO",
+      "price": 22000,
+      "role_name": "SURTIDO",
+      "role_color": "#38BDF8",
+      "role_items": [
+        "helado_clasico"
+      ],
+      "position": [
+        3.2,
+        0.0,
+        -0.2
+      ]
+    },
+    {
+      "id": "pad_worker_seller",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_decorator"
+      ],
+      "target": "worker_seller",
+      "title": "VENDEDOR",
+      "price": 38000,
+      "role_name": "VITRINA",
+      "role_color": "#E879F9",
+      "role_mode": "counter",
+      "role_items": [
+        "helado_clasico",
+        "helado_cubierto",
+        "sundae_deluxe"
+      ],
+      "position": [
+        6.0,
+        0.0,
+        1.8
+      ]
+    },
+    {
+      "id": "pad_h_turbocool",
+      "type": "upgrade",
+      "target": "machine_speed",
+      "title": "ULTRA CONGELADOR",
+      "icon": "FRIO",
+      "desc": "Acelera +40% la producción de todas las máquinas de helado.",
+      "price": 35000,
+      "amount": 1.4,
+      "position": [
+        -1.4,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_h_double_scoop",
+      "type": "upgrade",
+      "target": "machine_output",
+      "title": "DOBLE BOLA",
+      "icon": "X2",
+      "desc": "Todas las máquinas producen +1 unidad extra en cada ciclo.",
+      "price": 65000,
+      "amount": 1,
+      "position": [
+        1.2,
+        0.0,
+        2.0
+      ]
+    },
+    {
+      "id": "pad_h_steel_blades",
+      "type": "upgrade",
+      "target": "machine_wear",
+      "title": "CUCHILLAS INOX",
+      "icon": "-45%",
+      "desc": "Reduce -45% el desgaste y las averías en toda la planta.",
+      "price": 95000,
+      "amount": 0.55,
+      "position": [
+        3.2,
+        0.0,
+        2.2
+      ]
+    },
+    {
+      "id": "pad_h_vacuum_pro",
+      "type": "upgrade",
+      "target": "harvest_speed",
+      "title": "CAÑA PRO",
+      "icon": "PES",
+      "desc": "Recarga más rápida, zona verde más amplia y +1 fresa extra por pesca.",
+      "price": 140000,
+      "amount": 1.6,
+      "position": [
+        -9.2,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_h_xxl_hoppers",
+      "type": "upgrade",
+      "target": "machine_capacity",
+      "title": "TOLVAS XXL",
+      "icon": "+15",
+      "desc": "Suma +15 de capacidad en entrada y salida de todas las máquinas.",
+      "price": 190000,
+      "amount": 15,
+      "position": [
+        -6.7,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_h_auto_repair",
+      "type": "upgrade",
+      "target": "auto_repair",
+      "title": "AUTO-MANTENIMIENTO",
+      "icon": "FIX",
+      "desc": "Las máquinas averiadas se reparan solas en 2.5 s sin costo.",
+      "price": 260000,
+      "amount": 1,
+      "position": [
+        -4.2,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_h_worker_carts",
+      "type": "upgrade",
+      "target": "worker_boost",
+      "title": "PATINES EQUIPO",
+      "icon": "BOT",
+      "desc": "Tus ayudantes trabajan más rápido, cargan +4 extras y aceleran la producción +8%.",
+      "price": 360000,
+      "amount": 4,
+      "position": [
+        -1.7,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_h_topping_bar",
+      "type": "upgrade",
+      "target": "sell_value",
+      "title": "BARRA DE TOPPINGS",
+      "icon": "+30%",
+      "desc": "Instala la estación dulce y sube +30% el valor de cada venta.",
+      "price": 520000,
+      "amount": 1.3,
+      "position": [
+        -1.4,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_h_mega_case",
+      "type": "upgrade",
+      "target": "counter_stock",
+      "title": "MEGA VITRINA",
+      "icon": "+18",
+      "desc": "Amplía +18 el espacio de stock en la vitrina fría.",
+      "price": 750000,
+      "amount": 18,
+      "position": [
+        3.2,
+        0.0,
+        2.2
+      ]
+    },
+    {
+      "id": "pad_h_triple_scoop",
+      "type": "upgrade",
+      "target": "machine_output",
+      "title": "LÍNEA TRIPLE",
+      "icon": "+1",
+      "desc": "Otro +1 de producción por ciclo en toda tu fábrica de helados.",
+      "price": 1100000,
+      "amount": 1,
+      "position": [
+        1.2,
+        0.0,
+        2.0
+      ]
+    },
+    {
+      "id": "pad_h_vip_tips",
+      "type": "upgrade",
+      "target": "tip_bonus_extra",
+      "title": "SOMBRILLAS VIP",
+      "icon": "TIP",
+      "desc": "Aumenta +45% las propinas de terraza y clientes rápidos.",
+      "price": 1600000,
+      "amount": 0.45,
+      "position": [
+        -4.2,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "pad_h_golden_sundae",
+      "type": "upgrade",
+      "target": "empire_boost",
+      "title": "COPA DORADA POP",
+      "icon": "ORO",
+      "desc": "Trofeo de oro: +50% valor, +25% velocidad máquinas y más clientes.",
+      "price": 2400000,
+      "amount": 1.5,
+      "position": [
+        1.2,
+        0.0,
+        2.0
+      ]
+    }
+  ]
+}

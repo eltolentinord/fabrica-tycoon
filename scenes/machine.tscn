@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/machine.gd" id="1_mach"]
+
+[node name="Machine" type="Node3D" unique_id=112289554]
+script = ExtResource("1_mach")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=1237251538]
+
+[node name="InputZone" type="Area3D" parent="." unique_id=1293776264]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InputZone" unique_id=876012749]
+
+[node name="PadMesh" type="MeshInstance3D" parent="InputZone" unique_id=530664056]
+
+[node name="OutputZone" type="Area3D" parent="." unique_id=1697189284]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="OutputZone" unique_id=421312881]
+
+[node name="PadMesh" type="MeshInstance3D" parent="OutputZone" unique_id=1172125459]
+
+[node name="InputStack" type="Node3D" parent="." unique_id=1913393305]
+
+[node name="OutputStack" type="Node3D" parent="." unique_id=78612048]
+
+[node name="ProgressBg" type="MeshInstance3D" parent="." unique_id=102306240]
+
+[node name="ProgressFill" type="MeshInstance3D" parent="ProgressBg" unique_id=1629350061]
+
+[node name="TitleLabel" type="Label3D" parent="." unique_id=1162565364]
+
+[node name="SfxPlayer" type="AudioStreamPlayer" parent="." unique_id=1627495770]
+
+[node name="BodyCollision" type="StaticBody3D" parent="." unique_id=257153705]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BodyCollision" unique_id=540911660]
+
+[node name="HealthBg" type="MeshInstance3D" parent="." unique_id=1176639422]
+
+[node name="HealthFill" type="MeshInstance3D" parent="HealthBg" unique_id=971636087]
+
+[node name="RepairZone" type="Area3D" parent="." unique_id=1664818796]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RepairZone" unique_id=539757189]
+
+[node name="RepairLabel" type="Label3D" parent="." unique_id=645138803]

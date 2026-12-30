@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_pl"]
+
+[node name="Player" type="CharacterBody3D" unique_id=305935465]
+script = ExtResource("1_pl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1794188415]
+
+[node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=1297287540]
+
+[node name="VisorMesh" type="MeshInstance3D" parent="BodyMesh" unique_id=1624121132]
+
+[node name="CarryAnchor" type="Node3D" parent="BodyMesh" unique_id=961497534]

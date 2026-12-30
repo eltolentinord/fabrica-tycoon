@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/machine_upgrade_panel.gd" id="1_mup"]
+
+[node name="MachineUpgradePanel" type="Control"]
+script = ExtResource("1_mup")
+

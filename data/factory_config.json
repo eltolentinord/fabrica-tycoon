@@ -1,0 +1,490 @@
+{
+  "save_version": 3,
+  "branch": {
+    "id": "donuts_1",
+    "name": "LA DONUTERÍA",
+    "theme": "donut",
+    "plantation_theme": "corn",
+    "plantation_label": "PLANTACIÓN DE MAÍZ",
+    "tool_label": "PODADORA",
+    "harvest_item": "maiz",
+    "harvest_label": "MAÍZ",
+    "raw_sellable_item": "",
+    "base_product": "dona_simple",
+    "mid_product": "dona_glaseada",
+    "top_product": "dona_premium",
+    "tray_labels": [
+      "SIMPLE",
+      "GLASEADA",
+      "PREMIUM"
+    ],
+    "dining_label": "COMEDOR",
+    "gimmick": "classic",
+    "missions": [
+      {
+        "event": "harvest",
+        "target": 8,
+        "reward": 250,
+        "label": "Cosecha maíz"
+      },
+      {
+        "event": "produce_masa",
+        "target": 5,
+        "reward": 500,
+        "label": "Produce masa"
+      },
+      {
+        "event": "sell",
+        "target": 6,
+        "reward": 1000,
+        "label": "Vende donas"
+      },
+      {
+        "event": "tip",
+        "target": 2,
+        "reward": 1800,
+        "label": "Recoge propinas"
+      },
+      {
+        "event": "upgrade",
+        "target": 1,
+        "reward": 3000,
+        "label": "Haz una mejora"
+      },
+      {
+        "event": "sell",
+        "target": 15,
+        "reward": 5000,
+        "label": "Vende donas"
+      }
+    ]
+  },
+  "game": {
+    "title": "La Donutería: Renacer del Barrio",
+    "start_money": 35,
+    "tip_window": 8.0,
+    "tip_bonus": 0.25,
+    "customer_interval": 2.8
+  },
+  "items": {
+    "maiz": {
+      "name": "Maíz",
+      "color": "#FACC15",
+      "base_value": 0,
+      "kind": "ingredient",
+      "quality": 0
+    },
+    "harina": {
+      "name": "Harina",
+      "color": "#F8FAFC",
+      "base_value": 0,
+      "kind": "ingredient",
+      "quality": 0
+    },
+    "masa": {
+      "name": "Masa",
+      "color": "#FDE68A",
+      "base_value": 0,
+      "kind": "ingredient",
+      "quality": 0
+    },
+    "dona_simple": {
+      "name": "Dona simple",
+      "color": "#F59E0B",
+      "base_value": 18,
+      "kind": "product",
+      "quality": 1
+    },
+    "dona_glaseada": {
+      "name": "Dona glaseada",
+      "color": "#F472B6",
+      "base_value": 45,
+      "kind": "product",
+      "quality": 2
+    },
+    "dona_premium": {
+      "name": "Dona premium",
+      "color": "#A855F7",
+      "base_value": 110,
+      "kind": "product",
+      "quality": 3
+    }
+  },
+  "customers": {
+    "vecino": {
+      "name": "Vecino",
+      "mult": 1.0,
+      "patience": 45.0,
+      "min_quality": 1,
+      "weight": 45,
+      "uniform": "#60A5FA",
+      "cap": "#FBBF24",
+      "arrives_by_car": false
+    },
+    "oficinista": {
+      "name": "Oficinista",
+      "mult": 1.2,
+      "patience": 40.0,
+      "min_quality": 2,
+      "requires_machine": "glazer",
+      "weight": 30,
+      "uniform": "#475569",
+      "cap": "#38BDF8",
+      "arrives_by_car": false
+    },
+    "gourmet": {
+      "name": "Gourmet",
+      "mult": 1.5,
+      "patience": 35.0,
+      "min_quality": 3,
+      "requires_machine": "decorator",
+      "weight": 20,
+      "uniform": "#7C3AED",
+      "cap": "#F472B6",
+      "arrives_by_car": true
+    }
+  },
+  "machines": {
+    "flour_silo": {
+      "title": "Huerta de maíz",
+      "is_plantation": true,
+      "source": true,
+      "infinite_source": true,
+      "output_type": "maiz",
+      "position": [
+        -19.5,
+        0.0,
+        -1.5
+      ]
+    },
+    "mixer": {
+      "title": "Trituradora",
+      "model": "corn_grinder",
+      "price": 25,
+      "slot": "mixer",
+      "position": [
+        -6.8,
+        0.0,
+        -4.5
+      ],
+      "input_offset": [
+        -1.6,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        1.6,
+        0.0,
+        0.0
+      ],
+      "color": "#38BDF8",
+      "inputs": {
+        "maiz": 2
+      },
+      "output_type": "masa",
+      "output_qty": 1,
+      "process_time": 3.0,
+      "max_input": 20,
+      "max_output": 20,
+      "max_health": 120,
+      "wear_per_second": 0.99,
+      "repair_cost": 8,
+      "upgrade_base_price": 450,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "oven": {
+      "title": "Horno",
+      "model": "oven",
+      "price": 120,
+      "slot": "oven",
+      "position": [
+        -1.6,
+        0.0,
+        -4.5
+      ],
+      "input_offset": [
+        -1.6,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        0.0,
+        0.0,
+        1.6
+      ],
+      "color": "#EF4444",
+      "inputs": {
+        "masa": 1
+      },
+      "output_type": "dona_simple",
+      "output_qty": 1,
+      "process_time": 3.0,
+      "max_input": 20,
+      "max_output": 20,
+      "max_health": 120,
+      "wear_per_second": 1.12,
+      "repair_cost": 12,
+      "upgrade_base_price": 900,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "glazer": {
+      "title": "Glaseadora",
+      "model": "glazer",
+      "price": 1200,
+      "slot": "glazer",
+      "position": [
+        3.4,
+        0.0,
+        -4.5
+      ],
+      "input_offset": [
+        -1.6,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        0.0,
+        0.0,
+        1.6
+      ],
+      "color": "#F472B6",
+      "inputs": {
+        "dona_simple": 1
+      },
+      "output_type": "dona_glaseada",
+      "output_qty": 1,
+      "process_time": 4.0,
+      "max_input": 20,
+      "max_output": 20,
+      "max_health": 120,
+      "wear_per_second": 1.26,
+      "repair_cost": 20,
+      "upgrade_base_price": 2000,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "decorator": {
+      "title": "Decoradora",
+      "model": "decorator",
+      "price": 3500,
+      "slot": "decorator",
+      "position": [
+        8.2,
+        0.0,
+        -4.5
+      ],
+      "input_offset": [
+        -1.6,
+        0.0,
+        0.0
+      ],
+      "output_offset": [
+        0.0,
+        0.0,
+        1.6
+      ],
+      "color": "#FACC15",
+      "inputs": {
+        "dona_simple": 1
+      },
+      "output_type": "dona_premium",
+      "output_qty": 1,
+      "process_time": 5.0,
+      "max_input": 20,
+      "max_output": 20,
+      "max_health": 120,
+      "wear_per_second": 1.35,
+      "repair_cost": 35,
+      "upgrade_base_price": 4000,
+      "upgrade_mult": 1.5,
+      "max_level": 10
+    },
+    "counter": {
+      "title": "Mostrador",
+      "price": 10,
+      "counter": true,
+      "slot": "counter",
+      "position": [
+        5.6,
+        0.0,
+        5.75
+      ],
+      "color": "#F472B6",
+      "inputs": {},
+      "max_items": 24,
+      "repair_cost": 0
+    }
+  },
+  "pads": [
+    {
+      "id": "pad_mixer",
+      "type": "unlock",
+      "target": "mixer",
+      "slot": "mixer",
+      "title": "TRITURADORA",
+      "price": 25,
+      "position": [
+        -6.8,
+        0.0,
+        -4.5
+      ]
+    },
+    {
+      "id": "pad_counter",
+      "type": "unlock",
+      "target": "counter",
+      "slot": "counter",
+      "title": "ABRIR TIENDA",
+      "price": 10,
+      "position": [
+        5.6,
+        0.0,
+        4.15
+      ]
+    },
+    {
+      "id": "pad_oven",
+      "type": "unlock",
+      "target": "oven",
+      "slot": "oven",
+      "title": "HORNO",
+      "price": 120,
+      "position": [
+        -1.6,
+        0.0,
+        -4.5
+      ]
+    },
+    {
+      "id": "pad_renovation",
+      "type": "unlock",
+      "target": "renovation",
+      "slot": "renovation",
+      "title": "RENOVAR LOCAL",
+      "price": 600,
+      "position": [
+        1.2,
+        0.0,
+        2.0
+      ]
+    },
+    {
+      "id": "pad_glazer",
+      "type": "unlock",
+      "target": "glazer",
+      "slot": "glazer",
+      "title": "GLASEADORA",
+      "price": 1200,
+      "position": [
+        3.4,
+        0.0,
+        -4.5
+      ]
+    },
+    {
+      "id": "pad_decorator",
+      "type": "unlock",
+      "target": "decorator",
+      "slot": "decorator",
+      "title": "DECORADORA",
+      "price": 3500,
+      "position": [
+        8.2,
+        0.0,
+        -4.5
+      ]
+    },
+    {
+      "id": "pad_worker_corn",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_mixer",
+        "pad_counter",
+        "pad_oven"
+      ],
+      "target": "worker_corn",
+      "title": "COSECHADOR",
+      "price": 1800,
+      "role_name": "MAÍZ",
+      "role_color": "#4ADE80",
+      "role_items": [
+        "maiz"
+      ],
+      "position": [
+        -9.2,
+        0.0,
+        -1.0
+      ]
+    },
+    {
+      "id": "pad_worker_dough",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_oven",
+        "pad_renovation"
+      ],
+      "target": "worker_dough",
+      "title": "MOLINERO",
+      "price": 3500,
+      "role_name": "MASA",
+      "role_color": "#38BDF8",
+      "role_items": [
+        "masa"
+      ],
+      "position": [
+        -4.2,
+        0.0,
+        -0.8
+      ]
+    },
+    {
+      "id": "pad_worker_baker",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_glazer"
+      ],
+      "target": "worker_baker",
+      "title": "REPOSTERO",
+      "price": 6500,
+      "role_name": "SURTIDO",
+      "role_color": "#F472B6",
+      "role_items": [
+        "dona_simple"
+      ],
+      "position": [
+        0.7,
+        0.0,
+        -0.8
+      ]
+    },
+    {
+      "id": "pad_worker_seller",
+      "type": "unlock",
+      "always_visible": true,
+      "requires_pads": [
+        "pad_decorator"
+      ],
+      "target": "worker_seller",
+      "title": "VENDEDOR",
+      "price": 12000,
+      "role_name": "VITRINA",
+      "role_color": "#A855F7",
+      "role_mode": "counter",
+      "role_items": [
+        "dona_simple",
+        "dona_glaseada",
+        "dona_premium"
+      ],
+      "position": [
+        5.6,
+        0.0,
+        -0.8
+      ]
+    }
+  ]
+}
