@@ -43,6 +43,7 @@ func setup(player_ref: Node3D) -> void:
 	_player = player_ref
 	_branch_id = GameState.current_branch_id
 	_sfx = AudioStreamPlayer.new()
+	_sfx.bus = "SFX"
 	add_child(_sfx)
 	if _branch_id == "donuts_2":
 		_build_ice_station()

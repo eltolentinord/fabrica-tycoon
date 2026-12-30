@@ -1,10 +1,11 @@
 extends Node3D
-## Gestiona las 2 mesas interactivas del COMEDOR:
+## Gestiona las mesas iniciales y las ampliaciones del comedor.
 ## los clientes pueden sentarse a comer su dona y dejar propinas en billetes.
 
 const TABLE_CENTERS := [Vector3(-6.7, 0.0, 2.0), Vector3(-3.1, 0.0, 2.0)]
 const COLLECT_RADIUS := 2.35
 
+var base_count := 0
 var _player: Node3D = null
 var _tables: Array[Dictionary] = []
 var _sfx: AudioStreamPlayer = null
@@ -15,6 +16,7 @@ var _tip_pitch_idle: float = 0.0
 func setup(player_ref: Node3D) -> void:
 	_player = player_ref
 	_sfx = AudioStreamPlayer.new()
+	_sfx.bus = "SFX"
 	add_child(_sfx)
 	_tables.clear()
 	var raw_centers: Array = GameState.get_branch_meta().get("table_centers", [])
@@ -26,6 +28,7 @@ func setup(player_ref: Node3D) -> void:
 	if centers.is_empty():
 		for c0 in TABLE_CENTERS:
 			centers.append(c0)
+	base_count = centers.size()
 	var btheme: String = GameState.get_branch_theme()
 	for i in range(centers.size()):
 		var c: Vector3 = centers[i]
@@ -35,8 +38,13 @@ func setup(player_ref: Node3D) -> void:
 		GameState.pad_purchased.connect(_on_pad_purchased)
 
 
+# Los identificadores 3 y 4 de las partidas antiguas designan dos ampliaciones.
+func display_number(table_num: int) -> int:
+	return base_count + (table_num - 2)
+
+
 func unlock_extra_table(table_num: int, c: Vector3, play_pop: bool = true) -> void:
-	if _tables.size() >= table_num:
+	if _tables.size() >= display_number(table_num):
 		return
 	_add_table_entry(c, GameState.get_branch_theme(), true, play_pop)
 	_refresh_tip_visuals()

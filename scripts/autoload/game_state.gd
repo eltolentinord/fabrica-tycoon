@@ -1,6 +1,7 @@
 extends Node
 ## Autoload global para el estado de juego: dinero, capacidad, mejoras, guardado y ganancias offline.
 
+signal before_save
 signal money_changed(new_amount: int)
 signal carry_changed(current_count: int, max_count: int)
 signal pad_purchased(pad_data: Dictionary)
@@ -20,7 +21,23 @@ const BRANCH_CONFIGS := {
 	"donuts_2": "res://data/branches/heladeria_2.json",
 	"donuts_3": "res://data/branches/chocolateria_3.json",
 }
+const Economy := preload("res://scripts/economy/branch_economy.gd")
 const SAVE_PATH := "user://save.json"
+var _configs := {}
+var active_shop := false:
+	set(value):
+		if active_shop != value:
+			# Cerrar el turno anterior antes de cambiar qué local cobra por ventas reales.
+			money += _settle_turn()
+			active_shop = value
+var _idle_time := 0.0
+var _fraction := 0.0
+var inventory := {}
+var _autosave := 0.0
+var till := 0
+var units_sold := 0
+var claimed_goals := 0
+var _save_blocked := false
 const MAX_OFFLINE_SECONDS := 7200
 const SAVE_VERSION := 3
 
@@ -97,11 +114,37 @@ var tutorial_step: int = 0
 var _last_saved_unix: int = 0
 var _pending_offline_amount: int = 0
 var _pending_offline_seconds: int = 0
+var _models: Dictionary = {}
+var _shared_materials := {}
 var _item_model_cache: Dictionary = {}
+
+# Mantener PackedScene, no nodos huérfanos ni rutas absolutas que fallan en PCK.
+func request_model(path: String) -> bool:
+	return not _models.has(path) and ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK
+
+
+func finish_model_request(path: String) -> void:
+	var resource := ResourceLoader.load_threaded_get(path)
+	if resource is PackedScene:
+		_models[path] = resource
+
+
+func model(path: String) -> Node3D:
+	if not _models.has(path):
+		_models[path] = load(path) if ResourceLoader.exists(path) else null
+	var scene := _models[path] as PackedScene
+	if scene == null:
+		return null
+	var root := scene.instantiate() as Node3D
+	_normalize_materials_walk(root,false,_shared_materials)
+	return root
 
 
 func _ready() -> void:
 	BrandStyle.apply_global_theme(get_tree().root)
+	for bid in BRANCH_CONFIGS:
+		var path: String = BRANCH_CONFIGS[bid]
+		_configs[path] = JSON.parse_string(FileAccess.get_file_as_string(path))
 	_load_config()
 	money = get_start_money()
 	load_game()
@@ -111,6 +154,10 @@ func _ready() -> void:
 
 
 func _ensure_audio_buses() -> void:
+	if AudioServer.get_bus_index("SFX") < 0:
+		var fx := AudioServer.bus_count
+		AudioServer.add_bus(fx)
+		AudioServer.set_bus_name(fx,"SFX")
 	if AudioServer.get_bus_index("Music") < 0:
 		var idx: int = AudioServer.bus_count
 		AudioServer.add_bus(idx)
@@ -127,11 +174,10 @@ func _ensure_audio_buses() -> void:
 func apply_audio_settings() -> void:
 	var m_idx: int = AudioServer.get_bus_index("Music")
 	if m_idx >= 0:
-		AudioServer.set_bus_mute(m_idx, music_muted or sfx_muted)
+		AudioServer.set_bus_mute(m_idx, music_muted)
 	if _music_player != null:
-		_music_player.stream_paused = music_muted or sfx_muted
-	# Silencia efectos individuales en Master solo si sfx_muted está activo (la música tiene su propio bus/flag)
-	AudioServer.set_bus_mute(0, sfx_muted)
+		_music_player.stream_paused = music_muted
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("SFX"), sfx_muted)
 
 
 func play_music(track_id: String, volume_db: float = -6.5) -> void:
@@ -152,7 +198,7 @@ func play_music(track_id: String, volume_db: float = -6.5) -> void:
 		_music_tween.kill()
 	_music_player.stream = stream
 	_music_player.volume_db = -38.0
-	_music_player.stream_paused = music_muted or sfx_muted
+	_music_player.stream_paused = music_muted
 	_music_player.play()
 	_music_tween = create_tween()
 	_music_tween.tween_property(_music_player, "volume_db", volume_db, 0.75)
@@ -180,15 +226,37 @@ func apply_graphics_quality() -> void:
 
 func _load_config(path: String = "") -> void:
 	var target_path: String = path if path != "" else str(BRANCH_CONFIGS.get(current_branch_id, CONFIG_PATH))
-	if not FileAccess.file_exists(target_path):
-		push_error("No se encontró el archivo de configuración: " + target_path)
-		return
-	var file := FileAccess.open(target_path, FileAccess.READ)
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if parsed is Dictionary:
-		config = parsed
-	else:
-		push_error("Error al parsear " + target_path)
+	config = _configs[target_path]
+
+
+func branch_view(bid: String) -> Dictionary:
+	return _snapshot_current_branch() if bid == current_branch_id else branch_states.get(bid,{})
+
+
+func branch_rate(bid: String) -> float:
+	if not is_branch_unlocked(bid): return 0
+	return Economy.rate(_configs[BRANCH_CONFIGS[bid]],branch_view(bid),get_empire_bonus_mult())
+
+
+func can_build(pad: Dictionary) -> bool:
+	for pid in Economy.requirements(pad):
+		if not is_pad_purchased(pid): return false
+	return true
+
+
+func buy_from_city(pid: String) -> bool:
+	if active_shop or is_pad_purchased(pid): return false
+	for pad in config.pads:
+		if pad.id != pid: continue
+		if pad.get("always_visible",false):
+			if not can_build(pad): return false
+		elif pid != get_next_unpurchased_pad().get("id",""): return false
+		var cost := maxi(0,int(pad.price)-get_pad_paid(pid))
+		if money < cost: return false
+		spend_money(cost)
+		mark_pad_purchased(pad)
+		return true
+	return false
 
 
 func get_branch_meta() -> Dictionary:
@@ -360,6 +428,8 @@ func get_machine_upgrade_price(machine_id: String, is_hot: bool = false) -> int:
 
 func buy_machine_upgrade(machine_id: String, stat: String, is_hot: bool = false) -> bool:
 	var m: Dictionary = get_machine_config(machine_id)
+	if not machine_id in Economy.LINE or not stat in ["speed","capacity","value"] or not is_pad_purchased("pad_"+machine_id):
+		return false
 	var max_lvl: int = int(m.get("max_level", 5))
 	var lvl: int = get_machine_level(machine_id)
 	if lvl >= max_lvl:
@@ -383,7 +453,12 @@ func get_item_value_mult(item_type: String) -> float:
 	for mid in machines:
 		var m: Dictionary = machines[mid]
 		if str(m.get("output_type", "")) == item_type:
-			return get_machine_value_mult(str(mid))
+			# El valor añadido al ingrediente viaja hasta el producto que se vende.
+			var value := get_machine_value_mult(str(mid))
+			for ingredient in m.get("inputs",{}):
+				if ingredient != get_harvest_item():
+					value *= get_item_value_mult(ingredient)
+			return value
 	return 1.0
 
 
@@ -535,6 +610,7 @@ func get_current_mission() -> Dictionary:
 
 func report_mission_event(event_name: String, amount: int = 1) -> void:
 	if event_name == "sell":
+		units_sold += amount
 		sale_completed.emit(amount)
 	var m: Dictionary = get_current_mission()
 	if str(m["event"]) != event_name:
@@ -665,8 +741,8 @@ func is_pad_purchased(pad_id: String) -> bool:
 
 func mark_pad_purchased(pad_data: Dictionary) -> void:
 	var pad_id: String = str(pad_data.get("id", ""))
-	if pad_id != "" and not (pad_id in purchased_pads):
-		purchased_pads.append(pad_id)
+	if pad_id == "" or pad_id in purchased_pads: return
+	purchased_pads.append(pad_id)
 	pad_paid.erase(pad_id)
 	if str(pad_data.get("type", "")) == "unlock" and pad_data.has("zone"):
 		max_zone = maxi(max_zone, int(pad_data.get("zone", 1)))
@@ -765,7 +841,7 @@ func get_zone_sources(zone_id: int) -> Array:
 
 
 func get_counter_max_items() -> int:
-	var c: Dictionary = get_machine_config("armory_counter")
+	var c: Dictionary = get_machine_config("counter")
 	return int(c.get("max_items", 12)) + counter_stock_bonus
 
 
@@ -785,25 +861,9 @@ func get_item_base_value(item_type: String) -> int:
 
 
 func create_item_visual(item_type: String, box_size: Vector3 = Vector3(0.44, 0.16, 0.44), roughness: float = 0.5) -> Node3D:
-	if not _item_model_cache.has(item_type):
-		var abs_path: String = ProjectSettings.globalize_path("res://assets/models/" + item_type + ".glb")
-		if FileAccess.file_exists(abs_path):
-			var gltf := GLTFDocument.new()
-			var gltf_state := GLTFState.new()
-			if gltf.append_from_file(abs_path, gltf_state) == OK:
-				var gen := gltf.generate_scene(gltf_state)
-				normalize_scene_materials(gen)
-				_item_model_cache[item_type] = gen
-			else:
-				_item_model_cache[item_type] = null
-		else:
-			_item_model_cache[item_type] = null
-
-	var template: Node3D = _item_model_cache.get(item_type) as Node3D
-	if template != null:
-		var inst := template.duplicate() as Node3D
-		var s: float = box_size.x / 0.44
-		inst.scale = Vector3(s, s, s)
+	var inst := model("res://assets/models/" + item_type + ".glb")
+	if inst != null:
+		inst.scale = Vector3.ONE * box_size.x / 0.44
 		return inst
 
 	var proc_vis := _create_themed_item_visual(item_type, box_size.x / 0.44)
@@ -1023,6 +1083,18 @@ func _create_themed_item_visual(item_type: String, sc: float) -> Node3D:
 					var loop := MeshInstance3D.new()
 					var lt := TorusMesh.new(); lt.inner_radius = 0.03; lt.outer_radius = 0.06; lt.material = gold_m
 					loop.mesh = lt; loop.position = Vector3(bsx, 0.23, 0.0); loop.rotation_degrees = Vector3(90.0, 0.0, bsx * 240.0); root.add_child(loop)
+		for node in root.get_children():
+			if node is MeshInstance3D:
+				if node.mesh is TorusMesh:
+					node.mesh.rings = 12
+					node.mesh.ring_segments = 6
+				if node.mesh is SphereMesh:
+					node.mesh.radial_segments = mini(10,node.mesh.radial_segments)
+					node.mesh.rings = mini(6,node.mesh.rings)
+				if node.mesh is CylinderMesh:
+					node.mesh.radial_segments = mini(12,node.mesh.radial_segments)
+					node.mesh.rings = 0
+		preload("res://scripts/utils/static_batch.gd").merge(root)
 		_item_model_cache[cache_key] = root
 	var inst := (_item_model_cache[cache_key] as Node3D).duplicate() as Node3D
 	inst.scale = Vector3(sc, sc, sc)
@@ -1206,6 +1278,10 @@ func animate_sign_board(holder: Node3D, t: float, base_y: float) -> void:
 
 func _snapshot_current_branch() -> Dictionary:
 	return {
+		"inventory": inventory,
+		"till": till,
+		"units_sold": units_sold,
+		"claimed_goals": claimed_goals,
 		"purchased_pads": purchased_pads.duplicate(),
 		"pad_paid": pad_paid.duplicate(),
 		"chosen_machines": chosen_machines.duplicate(),
@@ -1224,12 +1300,20 @@ func _snapshot_current_branch() -> Dictionary:
 
 func _load_branch_snapshot(snap: Dictionary) -> void:
 	purchased_pads.clear()
+	inventory = snap.get("inventory",{})
+	till = maxi(0,int(snap.get("till",0)))
+	units_sold = maxi(0,int(snap.get("units_sold",0)))
+	claimed_goals = maxi(0,int(snap.get("claimed_goals",0)))
 	for pid in snap.get("purchased_pads", []):
 		purchased_pads.append(str(pid))
 	pad_paid = snap.get("pad_paid", {}).duplicate()
 	chosen_machines = snap.get("chosen_machines", {}).duplicate()
 	upgrade_levels = snap.get("upgrade_levels", {}).duplicate()
 	machine_levels = snap.get("machine_levels", {}).duplicate()
+	for k in machine_levels:
+		if not machine_levels[k] is Dictionary:
+			var old_level := maxi(0,int(machine_levels[k]))
+			machine_levels[k] = {"total":old_level,"speed":old_level}
 	seen_upgrade_cards.clear()
 	for sid in snap.get("seen_upgrade_cards", []):
 		seen_upgrade_cards.append(str(sid))
@@ -1259,13 +1343,19 @@ func enter_branch(branch_id: String, branch_name: String = "") -> void:
 	carry_changed.emit(carry_count, max_carry)
 	mission_updated.emit(get_current_mission())
 	workers_upgraded.emit()
-	_compute_offline_earnings()
 	save_game()
 
 
 func _reset_runtime_state() -> void:
 	current_branch_id = "donuts_1"
 	branch_states.clear()
+	_save_blocked = false
+	inventory = {}
+	till = 0
+	units_sold = 0
+	claimed_goals = 0
+	_fraction = 0
+	_idle_time = 0
 	_load_config(CONFIG_PATH)
 	purchased_pads.clear()
 	unlocked_branches = ["donuts_1"]
@@ -1321,11 +1411,15 @@ func reset_game() -> void:
 
 
 func save_game() -> void:
+	if _save_blocked: return
+	before_save.emit()
+	_autosave = 0
 	_last_saved_unix = int(Time.get_unix_time_from_system())
 	branch_states[current_branch_id] = _snapshot_current_branch()
 	var d1: Dictionary = branch_states.get("donuts_1", _snapshot_current_branch())
 	var payload := {
 		"version": SAVE_VERSION,
+		"fraction": _fraction,
 		"current_branch_id": current_branch_id,
 		"money": money,
 		"unlocked_branches": unlocked_branches,
@@ -1347,30 +1441,33 @@ func save_game() -> void:
 		"mission_progress": int(d1.get("mission_progress", 0)),
 		"last_saved_unix": _last_saved_unix
 	}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if file != null:
-		file.store_string(JSON.stringify(payload, "\t"))
+	var tmp := SAVE_PATH + ".tmp"
+	var file := FileAccess.open(tmp,FileAccess.WRITE)
+	if file == null:
+		push_error("No se pudo guardar la partida")
+		return
+	file.store_string(JSON.stringify(payload))
+	file.flush()
+	var ok := file.get_error() == OK
+	file.close()
+	if not ok or DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(SAVE_PATH)) != OK:
+		push_error("No se pudo reemplazar la partida")
 
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(SAVE_PATH): return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if not parsed is Dictionary or int(parsed.get("version",1)) > SAVE_VERSION:
+		_save_blocked = true
+		push_warning("Partida ilegible o de versión posterior. Se conserva el archivo original.")
 		return
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
-		return
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if not (parsed is Dictionary):
-		return
-
 	var data: Dictionary = parsed
-	if int(data.get("version", 1)) != SAVE_VERSION:
-		# Partida de una versión anterior: empezar de cero con el nuevo tema.
-		_reset_runtime_state()
-		return
+	_fraction = clampf(float(data.get("fraction",0)),0,1)
 	money = maxi(0, int(data.get("money", get_start_money())))
 	unlocked_branches.clear()
 	for bid in data.get("unlocked_branches", ["donuts_1"]):
-		unlocked_branches.append(str(bid))
+		if BRANCH_CONFIGS.has(bid) and not bid in unlocked_branches:
+			unlocked_branches.append(str(bid))
 	if not ("donuts_1" in unlocked_branches):
 		unlocked_branches.append("donuts_1")
 
@@ -1394,10 +1491,12 @@ func load_game() -> void:
 			"mission_progress": int(data.get("mission_progress", 0)),
 			"last_saved_unix": int(data.get("last_saved_unix", 0)),
 		}
-	current_branch_id = "donuts_1"
-	_load_config(CONFIG_PATH)
-	_load_branch_snapshot(branch_states["donuts_1"])
+	current_branch_id = str(data.get("current_branch_id","donuts_1"))
+	if not current_branch_id in unlocked_branches: current_branch_id = "donuts_1"
+	_load_config()
+	_load_branch_snapshot(branch_states.get(current_branch_id,{}))
 	_reapply_all_upgrades()
+	_last_saved_unix = int(data.get("last_saved_unix",_last_saved_unix))
 	_compute_offline_earnings()
 
 
@@ -1411,44 +1510,41 @@ func _reapply_all_upgrades() -> void:
 			_apply_upgrade_if_needed(item)
 
 
-func _compute_offline_earnings() -> void:
-	if _last_saved_unix <= 0 or not is_pad_purchased("pad_counter"):
-		return
-	var now: int = int(Time.get_unix_time_from_system())
-	var elapsed: int = clampi(now - _last_saved_unix, 0, MAX_OFFLINE_SECONDS)
-	if elapsed < 15:
-		return
+func _process(delta: float) -> void:
+	_autosave += delta
+	if active_shop and _autosave>=15: save_game()
+	_idle_time += delta
+	if _idle_time < 5.0: return
+	add_money(_settle_turn())
 
-	var prod_per_sec: float = _estimate_production_per_second()
-	var earned: int = int(floor(float(elapsed) * prod_per_sec))
+
+func _settle_turn() -> int:
+	if _idle_time <= 0:
+		return 0
+	var seconds := _idle_time
+	_idle_time = 0
+	return _income(seconds, active_shop)
+
+
+func _income(seconds: float, exclude_active: bool) -> int:
+	var total := _fraction
+	for bid in unlocked_branches:
+		if exclude_active and bid == current_branch_id: continue
+		total += seconds*branch_rate(bid)
+	_fraction = total-floor(total)
+	return floori(total)
+
+
+func _compute_offline_earnings() -> void:
+	if _last_saved_unix <= 0: return
+	var elapsed := clampi(int(Time.get_unix_time_from_system())-_last_saved_unix,0,MAX_OFFLINE_SECONDS)
+	if elapsed < 15: return
+	_last_saved_unix = int(Time.get_unix_time_from_system())
+	var earned := _income(elapsed,false)
 	if earned > 0:
 		_pending_offline_amount = earned
 		_pending_offline_seconds = elapsed
-
-
-func _estimate_production_per_second() -> float:
-	var base_rate: float = 1.8
-	if is_pad_purchased("pad_oven"):
-		base_rate = 3.5
-	if is_pad_purchased("pad_glazer"):
-		base_rate += 4.5
-	if is_pad_purchased("pad_decorator"):
-		base_rate += 9.0
-	if is_pad_purchased("pad_worker_corn"):
-		base_rate *= 1.2
-	if is_pad_purchased("pad_worker_dough"):
-		base_rate *= 1.2
-	if is_pad_purchased("pad_worker_baker"):
-		base_rate *= 1.25
-	if is_pad_purchased("pad_worker_seller"):
-		base_rate *= 1.3
-	var branch_scale: float = 1.0
-	if current_branch_id == "donuts_2":
-		branch_scale = 5.5
-	elif current_branch_id == "donuts_3":
-		branch_scale = 24.0
-	var out_mult: float = 1.0 + float(machine_output_bonus) * 0.65
-	return base_rate * branch_scale * out_mult * machine_speed_mult * sell_value_mult * get_empire_bonus_mult()
+		add_money(earned)
 
 
 func consume_pending_offline() -> Dictionary:
@@ -1458,6 +1554,18 @@ func consume_pending_offline() -> Dictionary:
 	_pending_offline_amount = 0
 	_pending_offline_seconds = 0
 	return res
+
+
+func _exit_tree() -> void:
+	SoundFX.stop_all()
+	if _music_player:
+		_music_player.stop()
+		_music_player.stream = null
+	for root in _item_model_cache.values():
+		root.free()
+	_item_model_cache.clear()
+	_models.clear()
+	_shared_materials.clear()
 
 
 func _notification(what: int) -> void:
@@ -1477,7 +1585,7 @@ func is_branch_unlocked(branch_id: String) -> bool:
 func unlock_branch(branch_id: String, price: int) -> bool:
 	if is_branch_unlocked(branch_id):
 		return true
-	if money < price:
+	if not BRANCH_CONFIGS.has(branch_id) or price != Economy.PRICES[Economy.IDS.find(branch_id)] or money < price:
 		return false
 	money -= price
 	unlocked_branches.append(branch_id)

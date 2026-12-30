@@ -77,12 +77,8 @@ func _setup_placeholder_visuals() -> void:
 	body_mesh.position = Vector3.ZERO
 	visor_mesh.visible = false
 
-	var gltf := GLTFDocument.new()
-	var state := GLTFState.new()
-	var abs_path: String = ProjectSettings.globalize_path("res://assets/models/player.glb")
-	if gltf.append_from_file(abs_path, state) == OK:
-		var model_inst := gltf.generate_scene(state)
-		GameState.normalize_scene_materials(model_inst)
+	var model_inst := GameState.model("res://assets/models/player.glb")
+	if model_inst:
 		model_inst.scale = Vector3(1.05, 1.05, 1.05)
 		body_mesh.add_child(model_inst)
 		_anim_player = _find_animation_player(model_inst)
@@ -642,10 +638,6 @@ func take_item(item_type: String) -> String:
 
 
 func _rebuild_carry_stack(bounce_top: bool) -> void:
-	for vis in _carried_visuals:
-		if is_instance_valid(vis):
-			vis.queue_free()
-	_carried_visuals.clear()
 	var in_basket: bool = is_harvest_mode() and not carried_items.is_empty() and (carried_items[0] in ["maiz", "fresa", "cacao"])
 	var use_front: bool = uses_front_catch_basket() and not carried_items.is_empty() and carried_items[0] == "cacao"
 	if _tray_mesh != null:
@@ -656,9 +648,24 @@ func _rebuild_carry_stack(bounce_top: bool) -> void:
 	elif in_basket and _basket_items_anchor != null:
 		target_anchor = _basket_items_anchor
 
+	# Mantener la parte común de la pila al cargar o entregar una unidad.
+	while _carried_visuals.size() > carried_items.size():
+		_carried_visuals.pop_back().queue_free()
 	for i in range(carried_items.size()):
 		var item_type: String = carried_items[i]
-		var item_vis: Node3D = GameState.create_item_visual(item_type, Vector3(0.44, 0.14, 0.44), 0.45)
+		var item_vis: Node3D = _carried_visuals[i] if i < _carried_visuals.size() else null
+		if item_vis == null or item_vis.get_meta("product") != item_type:
+			if item_vis:
+				item_vis.queue_free()
+			item_vis = GameState.create_item_visual(item_type, Vector3(0.44, 0.14, 0.44), 0.45)
+			item_vis.set_meta("product", item_type)
+			target_anchor.add_child(item_vis)
+			if i < _carried_visuals.size():
+				_carried_visuals[i] = item_vis
+			else:
+				_carried_visuals.append(item_vis)
+		elif item_vis.get_parent() != target_anchor:
+			item_vis.reparent(target_anchor, false)
 		if use_front:
 			var layer_f: int = floori(float(i) / 3.0)
 			var slot_f: int = i % 3
@@ -674,8 +681,6 @@ func _rebuild_carry_stack(bounce_top: bool) -> void:
 			item_vis.position = Vector3(cos(ang) * rad, 0.04 + float(layer) * 0.14, sin(ang) * rad)
 		else:
 			item_vis.position = Vector3(0.0, 0.08 + float(i) * 0.15, 0.0)
-		target_anchor.add_child(item_vis)
-		_carried_visuals.append(item_vis)
 
 		if bounce_top and i == carried_items.size() - 1:
 			var target_scale := item_vis.scale

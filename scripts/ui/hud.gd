@@ -48,6 +48,7 @@ var _banner_tex_cache: Texture2D = null
 
 func _ready() -> void:
 	_build_hud()
+	_top_bar.minimum_size_changed.connect(_layout_responsive,CONNECT_DEFERRED)
 	GameState.money_changed.connect(_on_money_changed)
 	GameState.carry_changed.connect(_on_carry_changed)
 	GameState.mission_updated.connect(func(_info: Dictionary) -> void: _refresh_mission_ui())
@@ -150,6 +151,29 @@ func _build_hud() -> void:
 	menu_btn.size = Vector2(64.0, 64.0)
 	_style_button(menu_btn, 32)
 	add_child(menu_btn)
+	var map := Button.new()
+	map.name = "Mapa"
+	map.position = Vector2(101,36)
+	map.custom_minimum_size = Vector2(108,64)
+	map.text = "Mapa"
+	BrandStyle.style_button(map,BrandStyle.STRAWBERRY,BrandStyle.COCOA,Color.WHITE,22,18)
+	map.pressed.connect(func() -> void:
+		GameState.save_game()
+		get_tree().change_scene_to_file("res://scenes/city_map.tscn")
+	)
+	add_child(map)
+	var zoom := Button.new()
+	zoom.name = "Zoom"
+	zoom.position = Vector2(222,36)
+	zoom.custom_minimum_size = Vector2(88,64)
+	zoom.text = "1×"
+	BrandStyle.style_button(zoom,BrandStyle.CREAM,BrandStyle.COCOA,BrandStyle.COCOA,23,18)
+	zoom.pressed.connect(func() -> void:
+		get_parent().switch_zoom()
+		zoom.text = "0,7×" if get_parent()._wide_view else "1×"
+		SoundFX.play_one_shot(self,"tick")
+	)
+	add_child(zoom)
 
 	_menu_panel = PanelContainer.new()
 	_menu_panel.position = Vector2(24.0, 110.0)
@@ -200,16 +224,6 @@ func _build_hud() -> void:
 	quality_btn.text = "Calidad: " + QUALITY_NAMES[GameState.gfx_quality]
 	quality_btn.pressed.connect(_toggle_quality.bind(quality_btn))
 	menu_vbox.add_child(quality_btn)
-
-	var map_btn := Button.new()
-	map_btn.custom_minimum_size = Vector2(226.0, 48.0)
-	BrandStyle.style_button(map_btn, BrandStyle.STRAWBERRY, BrandStyle.STRAWBERRY_DARK, Color.WHITE, 19, 14)
-	map_btn.text = "Mapa"
-	map_btn.pressed.connect(func() -> void:
-		GameState.save_game()
-		get_tree().change_scene_to_file("res://scenes/city_map.tscn")
-	)
-	menu_vbox.add_child(map_btn)
 
 	_w_spd_btn = Button.new()
 	_w_spd_btn.custom_minimum_size = Vector2(226.0, 48.0)
@@ -267,6 +281,9 @@ func _build_hud() -> void:
 	menu_btn.pressed.connect(func() -> void:
 		_menu_panel.visible = not _menu_panel.visible
 		SoundFX.play_one_shot(self, "ui_open" if _menu_panel.visible else "ui_close", 1.0, -4.0)
+		if _menu_panel.visible:
+			_menu_panel.scale = Vector2.ONE*0.87
+			create_tween().tween_property(_menu_panel,"scale",Vector2.ONE,0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if _menu_panel.visible and _upgrade_info_card != null and is_instance_valid(_upgrade_info_card):
 			_upgrade_info_card.queue_free()
 		if not _menu_panel.visible:
@@ -288,32 +305,35 @@ func _build_hud() -> void:
 	_tutorial_panel.visible = false
 	add_child(_tutorial_panel)
 
-	var banner_img := TextureRect.new()
-	banner_img.texture = _get_banner_texture()
-	banner_img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	banner_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	banner_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	banner_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tutorial_panel.add_child(banner_img)
+	var banner := Panel.new()
+	banner.add_theme_stylebox_override("panel",BrandStyle.card_box(BrandStyle.CREAM,BrandStyle.COCOA,22,4))
+	banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tutorial_panel.add_child(banner)
 
 	_tutorial_label = Label.new()
-	_tutorial_label.anchor_left = 0.18
+	_tutorial_label.anchor_left = 0.03
 	_tutorial_label.anchor_right = 0.82
-	_tutorial_label.anchor_top = 0.25
-	_tutorial_label.anchor_bottom = 0.76
+	_tutorial_label.anchor_top = 0.03
+	_tutorial_label.anchor_bottom = 0.94
 	_tutorial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tutorial_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_tutorial_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tutorial_label.add_theme_font_size_override("font_size", 13)
+	_tutorial_label.add_theme_font_size_override("font_size", 19)
 	_tutorial_label.add_theme_color_override("font_color", BrandStyle.COCOA)
 	_tutorial_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tutorial_panel.add_child(_tutorial_label)
 
 	var close_btn := _make_close_x_button(dismiss_tutorial_banner)
+	close_btn.anchor_left = 0.92
+	close_btn.anchor_right = 0.92
+	close_btn.offset_top = 20
 	_tutorial_panel.add_child(close_btn)
+	_menu_panel.z_index = 4
 
 	_upgrade_panel = MACHINE_UPGRADE_PANEL_SCENE.instantiate()
 	add_child(_upgrade_panel)
+	_upgrade_panel.z_index = 8
 
 	# Tarjeta compacta de mini-misión con estilo Bakery Pop (menta + barra dorada)
 	_mission_panel = PanelContainer.new()
@@ -473,9 +493,9 @@ func _layout_responsive() -> void:
 		_top_bar.offset_right = -18.0
 		_top_bar.offset_left = -18.0 - tb_w
 		_top_bar.offset_top = 24.0
-		_top_bar.reset_size()
+		_top_bar.offset_bottom = _top_bar.offset_top + _top_bar.get_combined_minimum_size().y
 	if _menu_panel != null:
-		_menu_panel.position = Vector2(18.0, 96.0)
+		_menu_panel.position = Vector2(18.0, 116.0)
 		_menu_panel.custom_minimum_size = Vector2(minf(248.0, vp.x - 36.0), 0.0)
 	if _mission_panel != null:
 		var mp_w: float = clampf(vp.x * 0.48, 220.0, 300.0)
@@ -496,16 +516,16 @@ func _layout_responsive() -> void:
 	if _top_bar != null:
 		top_bottom = maxf(160.0, _top_bar.offset_top + _top_bar.get_combined_minimum_size().y + 12.0)
 	if _tutorial_panel != null:
-		var bw: float = minf(420.0, vp.x - 160.0)
+		var bw: float = minf(572.0, vp.x - 80.0)
 		var bh: float = clampf(bw * 0.24, 78.0, 98.0)
 		_tutorial_panel.offset_left = -bw * 0.5
 		_tutorial_panel.offset_right = bw * 0.5
-		_tutorial_panel.offset_top = 84.0
-		_tutorial_panel.offset_bottom = 84.0 + bh
+		_tutorial_panel.offset_top = top_bottom
+		_tutorial_panel.offset_bottom = top_bottom + bh
 		_tutorial_panel.pivot_offset = Vector2(bw * 0.5, bh * 0.5)
 	if _upgrade_info_card != null and is_instance_valid(_upgrade_info_card):
 		var uw: float = minf(560.0, vp.x - 20.0)
-		var uh: float = clampf(uw * (296.0 / 960.0), 148.0, 178.0)
+		var uh := 118.0
 		_upgrade_info_card.offset_left = -uw * 0.5
 		_upgrade_info_card.offset_right = uw * 0.5
 		_upgrade_info_card.offset_top = top_bottom
@@ -525,6 +545,7 @@ func _refresh_mission_ui() -> void:
 
 func _on_mission_completed(_title: String, _reward: int) -> void:
 	var p := AudioStreamPlayer.new()
+	p.bus = "SFX"
 	p.stream = SoundFX.get_tone("buy")
 	add_child(p)
 	p.finished.connect(p.queue_free)
@@ -852,7 +873,6 @@ func show_offline_popup(amount: int, elapsed_seconds: int) -> void:
 	header_wrap.add_child(title)
 
 	var off_close := _make_close_x_button(func() -> void:
-		GameState.add_money(amount)
 		backdrop.queue_free()
 	)
 	header_wrap.add_child(off_close)
@@ -876,12 +896,11 @@ func show_offline_popup(amount: int, elapsed_seconds: int) -> void:
 	vbox.add_child(reward_lbl)
 
 	var claim_btn := Button.new()
-	claim_btn.text = "RECLAMAR"
+	claim_btn.text = "CONTINUAR"
 	claim_btn.custom_minimum_size = Vector2(260.0, 68.0)
 	claim_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	BrandStyle.style_button(claim_btn, BrandStyle.MINT, BrandStyle.MINT_DARK, Color.WHITE, 26, 20)
 	claim_btn.pressed.connect(func() -> void:
-		GameState.add_money(amount)
 		backdrop.queue_free()
 	)
 	vbox.add_child(claim_btn)
@@ -979,7 +998,6 @@ func show_upgrade_info_card(pad_data: Dictionary) -> void:
 	if _upgrade_info_card != null and is_instance_valid(_upgrade_info_card):
 		_upgrade_info_card.queue_free()
 	var title_txt: String = str(pad_data.get("title", "MEJORA"))
-	var icon_txt: String = str(pad_data.get("icon", "PRO"))
 	var price_val: int = int(pad_data.get("price", 0))
 	var desc_txt: String = str(pad_data.get("desc", _default_upgrade_desc(str(pad_data.get("target", "")))))
 
@@ -987,7 +1005,7 @@ func show_upgrade_info_card(pad_data: Dictionary) -> void:
 	if vp_w < 10.0:
 		vp_w = 720.0
 	var uw: float = minf(560.0, vp_w - 20.0)
-	var uh: float = clampf(uw * (296.0 / 960.0), 148.0, 178.0)
+	var uh := 118.0
 
 	var card := Control.new()
 	card.anchor_left = 0.5
@@ -1011,64 +1029,28 @@ func show_upgrade_info_card(pad_data: Dictionary) -> void:
 			_tutorial_panel.visible = true
 	)
 
-	var bg_img := TextureRect.new()
-	bg_img.texture = _get_banner_texture()
-	bg_img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	bg_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(bg_img)
-
-	var inner := Control.new()
-	inner.anchor_left = 0.14
-	inner.anchor_right = 0.86
-	inner.anchor_top = 0.23
-	inner.anchor_bottom = 0.76
-	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(inner)
-
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 4)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_child(vbox)
-
-	var top_row := HBoxContainer.new()
-	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	top_row.add_theme_constant_override("separation", 8)
-	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(top_row)
-
-	var badge_w: float = maxf(52.0, float(icon_txt.length()) * 11.0 + 18.0)
-	top_row.add_child(BrandStyle.make_tag_badge(icon_txt, BrandStyle.GOLD, BrandStyle.GOLD_DARK, badge_w, 34.0, 14, BrandStyle.COCOA))
-
-	var head_col := VBoxContainer.new()
-	head_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head_col.add_theme_constant_override("separation", 0)
-	head_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_child(head_col)
-
-	var badge := Label.new()
-	badge.text = "NUEVA MEJORA"
-	badge.add_theme_font_size_override("font_size", 11)
-	badge.add_theme_color_override("font_color", BrandStyle.STRAWBERRY)
-	head_col.add_child(badge)
-
-	var t_lbl := Label.new()
-	t_lbl.text = "%s • $%s" % [title_txt, GameState.format_money(price_val)]
-	t_lbl.add_theme_font_size_override("font_size", 17)
-	t_lbl.add_theme_color_override("font_color", BrandStyle.COCOA)
-	t_lbl.clip_text = true
-	head_col.add_child(t_lbl)
-
-	var d_lbl := Label.new()
-	d_lbl.text = desc_txt
-	d_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d_lbl.add_theme_font_size_override("font_size", 13)
-	d_lbl.add_theme_color_override("font_color", BrandStyle.COCOA_SOFT)
-	vbox.add_child(d_lbl)
+	var bg := Panel.new()
+	bg.add_theme_stylebox_override("panel", BrandStyle.card_box())
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(bg)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var title := Label.new()
+	title.text = "%s   ·   $%s" % [title_txt, GameState.format_money(price_val)]
+	title.position = Vector2(19, 9)
+	title.size = Vector2(uw - 88, 37)
+	title.add_theme_font_size_override("font_size", 22 if title_txt.length() < 24 else 19)
+	title.add_theme_color_override("font_color", BrandStyle.STRAWBERRY_DARK)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(title)
+	var description := Label.new()
+	description.text = desc_txt
+	description.position = Vector2(19, 44)
+	description.size = Vector2(uw - 90, 64)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size", 18)
+	description.add_theme_color_override("font_color", BrandStyle.COCOA)
+	description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(description)
 
 	var close_btn := _make_close_x_button(func() -> void:
 		if is_instance_valid(card):
@@ -1079,7 +1061,13 @@ func show_upgrade_info_card(pad_data: Dictionary) -> void:
 	)
 	card.add_child(close_btn)
 
-	# Entrada suave; NO desaparece sola — el jugador la cierra con la X
+	close_btn.position = Vector2(uw-68, 29)
+	close_btn.size = Vector2(52,52)
+	# Cerrar con la X o despejar la zona de trabajo tras mostrar el aviso.
+	var dismiss := card.create_tween()
+	dismiss.tween_interval(6.0)
+	dismiss.tween_property(card,"modulate:a",0.0,0.22)
+	dismiss.tween_callback(card.queue_free)
 	card.pivot_offset = Vector2(uw * 0.5, uh * 0.5)
 	card.scale = Vector2(0.86, 0.86)
 	card.modulate.a = 0.0

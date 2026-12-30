@@ -40,9 +40,10 @@ var _cacao_streak: int = 0
 func setup(player_ref: CharacterBody3D) -> void:
 	_player = player_ref
 	_sfx = AudioStreamPlayer.new()
+	_sfx.bus = "SFX"
 	add_child(_sfx)
 	_trimmer_sfx = AudioStreamPlayer.new()
-	_trimmer_sfx.bus = "Master"
+	_trimmer_sfx.bus = "SFX"
 	add_child(_trimmer_sfx)
 	_build_ground_and_fence()
 	_build_corn_rows()

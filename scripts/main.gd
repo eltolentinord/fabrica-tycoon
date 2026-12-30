@@ -66,10 +66,16 @@ var _npc_nav = null
 var _nav_dirty: bool = true
 
 
+const Inventory := preload("res://scripts/economy/inventory.gd")
+
+func _store_inventory() -> void:
+	GameState.inventory = Inventory.capture(self)
+
 func _ready() -> void:
+	GameState.active_shop = true
 	_setup_lighting_and_env()
 	_setup_camera()
-	_setup_dust()
+	if GameState.gfx_quality>0: _setup_dust()
 	_spawn_player()
 	_setup_plantation()
 	_setup_dining_tables()
@@ -79,6 +85,8 @@ func _ready() -> void:
 	_init_customer_pool()
 	_init_car_pool()
 	_restore_purchased_unlocks()
+	Inventory.restore(self,GameState.inventory)
+	GameState.before_save.connect(_store_inventory)
 	if not GameState.sale_completed.is_connected(_on_sale_for_fiesta):
 		GameState.sale_completed.connect(_on_sale_for_fiesta)
 	_rebuild_npc_nav()
@@ -111,10 +119,10 @@ func _setup_lighting_and_env() -> void:
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun_light.directional_shadow_max_distance = 58.0
 	sun_light.directional_shadow_blend_splits = false
-	sun_light.shadow_bias = 0.08
-	sun_light.shadow_normal_bias = 2.0
+	sun_light.shadow_bias = 0.032
+	sun_light.shadow_normal_bias = 0.72
 	sun_light.shadow_blur = 1.2
-	sun_light.shadow_opacity = 0.55
+	sun_light.shadow_opacity = 0.70
 
 	# Cielo alegre azul claro estilo hyper-casual.
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -151,7 +159,11 @@ func _setup_lighting_and_env() -> void:
 	env.fog_sky_affect = 0.2
 	world_env.environment = env
 
-	_setup_post_process()
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		sun_light.light_energy *= 0.72
+		env.ambient_light_energy = 0.38
+		env.adjustment_saturation = 1.02
+	if DisplayServer.get_name() != "headless": _setup_post_process()
 
 
 func _setup_post_process() -> void:
@@ -168,10 +180,23 @@ func _setup_post_process() -> void:
 	add_child(layer)
 
 
+var _zoom_size := 16.0
+var _wide_view := false
+
+func _resize_camera() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	_zoom_size = maxf(16.2,9.1*vp.y/vp.x)*(1.52 if _wide_view else 1.0)
+
+func switch_zoom() -> void:
+	_wide_view = not _wide_view
+	_resize_camera()
+
 func _setup_camera() -> void:
 	camera_rig.rotation_degrees = Vector3(-40.0, 45.0, 0.0)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 14.4 if GameState.current_branch_id == "donuts_3" else 13.0
+	get_viewport().size_changed.connect(_resize_camera)
+	_resize_camera()
+	camera.size = _zoom_size
 	camera.near = 0.1
 	camera.far = 120.0
 	camera.position = Vector3(0.0, 0.0, 26.0)
@@ -242,7 +267,10 @@ func _machine_exists(machine_id: String) -> bool:
 
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
-	player.position = Vector3(0.0, 0.0, 0.0)
+	player.position = Vector3(-9.46,0,-3.42) if not GameState.is_pad_purchased("pad_oven") else Vector3(0,0,-1.8)
+	if GameState.current_branch_id=="donuts_3" and not GameState.is_pad_purchased("pad_oven"):
+		player.position = Vector3(-10.12,0,-2.15)
+	camera_rig.position = player.position
 	add_child(player)
 	player.setup_camera_rig(camera_rig)
 	hud.joystick.direction_changed.connect(player.set_move_input)
@@ -274,6 +302,8 @@ func nudge_camera(strength: float = 0.14) -> void:
 
 
 func _process(delta: float) -> void:
+	camera.size = lerpf(camera.size,_zoom_size,1-exp(-7*delta))
+	sun_light.shadow_enabled = GameState.gfx_quality>0
 	if player != null:
 		var bounds: Dictionary = plot_manager.get_camera_bounds()
 		var bmin: Vector3 = bounds["min"]
@@ -369,6 +399,9 @@ func _find_guide_target() -> Variant:
 		if is_instance_valid(m) and m.is_broken:
 			return m.global_position
 
+	if GameState.current_branch_id=="donuts_1" and GameState.tutorial_step==0:
+		var field: int = _plantation.get_nearest_ripe_plant_index(player.global_position)
+		if field >= 0: return _plantation.get_plant_position(field)
 	# Prioridades interactivas únicas por sucursal
 	if _branch_dynamics != null and is_instance_valid(_branch_dynamics):
 		if GameState.current_branch_id == "donuts_2" and float(_branch_dynamics.get("cold_level")) <= 25.0 and float(_branch_dynamics.get("cryo_timer")) <= 0.0:
@@ -592,17 +625,21 @@ func _update_tutorial() -> void:
 			_set_tut("%s\nRecoge %s en el oeste y abre tu primera máquina" % [bname, harvest_lbl.to_lower()])
 		elif not GameState.is_pad_purchased("pad_counter"):
 			_set_tut("%s\nAbre el mostrador para empezar a vender" % bname)
+		elif not GameState.is_pad_purchased("pad_oven"):
+			_set_tut("Completa la primera línea\nConstruye "+str(GameState.get_machine_config("oven").title).to_lower())
 		elif bid == "donuts_2":
 			_set_tut("HELADERÍA POP\nPesca fresas y aprovecha la Ola ×1.5")
 		else:
 			_set_tut("CHOCOLATERÍA REAL\n¡Atrapa el cacao de la planta gigante y carga la barca!")
 		return
+	if GameState.is_pad_purchased("pad_oven") and GameState.tutorial_step<5:
+		GameState.set_tutorial_step(5)
 	if GameState.tutorial_step >= 6:
-		_set_tut("¡La Donutería está abierta!\nSigue mejorando tu fábrica")
+		_set_tut("")
 		return
 	if GameState.tutorial_step == 0:
-		_set_tut("CAPÍTULO 1 · El primer ingrediente\nSal por la puerta oeste y recoge maíz de la huerta")
-		if "maiz" in player.carried_items:
+		_set_tut("CAPÍTULO 1 · El primer ingrediente\nCruza el arco y recoge 8 mazorcas")
+		if "maiz" in player.carried_items or GameState.mission_index>0:
 			GameState.set_tutorial_step(1)
 	elif GameState.tutorial_step == 1:
 		_set_tut("CAPÍTULO 1 · A moler el maíz\nConstruye la trituradora ($25)")
@@ -610,7 +647,7 @@ func _update_tutorial() -> void:
 			GameState.set_tutorial_step(2)
 	elif GameState.tutorial_step == 2:
 		_set_tut("CAPÍTULO 1 · Manos a la masa\nEntrega maíz a la trituradora")
-		if "masa" in player.carried_items:
+		if "masa" in player.carried_items or GameState.is_pad_purchased("pad_oven"):
 			GameState.set_tutorial_step(3)
 	elif GameState.tutorial_step == 3:
 		_set_tut("CAPÍTULO 2 · Abrimos las puertas\nAbre la tienda del barrio ($10)")
@@ -705,6 +742,7 @@ func _setup_branch_dynamics() -> void:
 
 
 func _exit_tree() -> void:
+	GameState.active_shop = false
 	if GameState.active_dynamics == _branch_dynamics:
 		GameState.active_dynamics = null
 
@@ -776,22 +814,7 @@ func _setup_dining_tables() -> void:
 
 
 func _are_pad_requirements_met(pad_data: Dictionary) -> bool:
-	var reqs: Array = pad_data.get("requires_pads", [])
-	if reqs.is_empty():
-		var pid: String = str(pad_data.get("id", ""))
-		match pid:
-			"pad_worker_corn":
-				reqs = ["pad_mixer", "pad_counter", "pad_oven"]
-			"pad_worker_dough":
-				reqs = ["pad_oven", "pad_renovation"]
-			"pad_worker_baker":
-				reqs = ["pad_glazer"]
-			"pad_worker_seller":
-				reqs = ["pad_decorator"]
-	for r in reqs:
-		if not GameState.is_pad_purchased(str(r)):
-			return false
-	return true
+	return GameState.can_build(pad_data)
 
 
 func _spawn_always_visible_worker_pads() -> void:
@@ -813,7 +836,8 @@ func _spawn_always_visible_worker_pads() -> void:
 		var pos_arr: Array = pad_data.get("position", [0.0, 0.0, 0.0])
 		if pos_arr.size() >= 3:
 			var preview_pos := Vector3(float(pos_arr[0]), 0.0, float(pos_arr[2]) - 1.55)
-			_spawn_worker_preview(pid, preview_pos, pad_data)
+			if _npc_nav.is_walkable(preview_pos):
+				_spawn_worker_preview(pid, preview_pos, pad_data)
 	_spawn_cleaner_pad_if_ready()
 	_spawn_expansion_pads_if_ready()
 
@@ -825,7 +849,7 @@ func _make_cleaner_pad_data() -> Dictionary:
 		cpos = Vector3(-4.8, 0.0, 5.4)
 		cprice = 9500
 	elif GameState.current_branch_id == "donuts_3":
-		cpos = Vector3(-5.2, 0.0, 7.6)
+		cpos = Vector3(-10.5, 0.0, 5.6)
 		cprice = 28000
 	return {
 		"id": "pad_worker_cleaner",
@@ -855,14 +879,15 @@ func _spawn_cleaner_pad_if_ready() -> void:
 	pad.setup(pad_data)
 	pad.completed.connect(_on_buy_pad_completed)
 	_spawned_worker_pads[cid] = pad
-	_spawn_worker_preview(cid, Vector3(float(pos_arr[0]), 0.0, float(pos_arr[2]) - 1.55), pad_data)
+	var preview_pos := Vector3(float(pos_arr[0])+1.51,0,float(pos_arr[2]))
+	if _npc_nav.is_walkable(preview_pos): _spawn_worker_preview(cid,preview_pos,pad_data)
 
 
 func _get_extra_table_pos(table_num: int) -> Vector3:
 	if GameState.current_branch_id == "donuts_2":
 		return Vector3(-8.0, 0.0, 5.0) if table_num == 3 else Vector3(-1.8, 0.0, 2.4)
 	if GameState.current_branch_id == "donuts_3":
-		return Vector3(-8.4, 0.0, 3.0) if table_num == 3 else Vector3(-2.0, 0.0, 3.0)
+		return Vector3(-8.8, 0.0, 2.2) if table_num == 3 else Vector3(-5.95, 0.0, 2.2)
 	return Vector3(-7.8, 0.0, 4.8) if table_num == 3 else Vector3(-1.0, 0.0, 3.6)
 
 
@@ -870,7 +895,7 @@ func _spawn_expansion_pads_if_ready() -> void:
 	# Drive-Thru: disponible en cuanto existen mostrador y horno/batidora/prensa.
 	if not GameState.is_pad_purchased("pad_drive_thru") and not _spawned_worker_pads.has("pad_drive_thru"):
 		if GameState.is_pad_purchased("pad_counter") and GameState.is_pad_purchased("pad_oven"):
-			var dt_pos := Vector3(7.4, 0.0, 1.35) if GameState.current_branch_id != "donuts_3" else Vector3(7.4, 0.0, 2.2)
+			var dt_pos := Vector3(9.18,0,1.28) if GameState.current_branch_id != "donuts_3" else Vector3(9.22,0,-2.59)
 			var dt_price := 3200 if GameState.current_branch_id == "donuts_1" else (16000 if GameState.current_branch_id == "donuts_2" else 55000)
 			var dt_pad_data := {
 				"id": "pad_drive_thru",
@@ -902,7 +927,7 @@ func _spawn_expansion_pads_if_ready() -> void:
 				"type": "unlock",
 				"always_visible": true,
 				"target": "table_%d" % tnum,
-				"title": "MESA %d" % tnum,
+				"title": "MESA %d" % _dining_tables.display_number(tnum),
 				"price": base_p * (1 if tnum == 3 else 2),
 				"position": [tpos.x, tpos.y, tpos.z],
 			}
@@ -946,18 +971,6 @@ func _spawn_worker_preview(pad_id: String, pos: Vector3, pad_data: Dictionary) -
 					ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
 					ap.play(an)
 					break
-
-	var lbl := Label3D.new()
-	lbl.font = BrandStyle.font_black()
-	lbl.text = str(pad_data.get("title", "EMPLEADO"))
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.font_size = 28
-	lbl.pixel_size = 0.0052
-	lbl.outline_size = 10
-	lbl.modulate = col.lightened(0.35)
-	lbl.outline_modulate = Color(0.08, 0.14, 0.22)
-	lbl.position = Vector3(0.0, 2.28, 0.0)
-	root.add_child(lbl)
 
 	add_child(root)
 	_worker_previews[pad_id] = root

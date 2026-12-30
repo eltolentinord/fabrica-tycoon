@@ -575,6 +575,7 @@ func _complete_work_task() -> void:
 			carried_items.append(item)
 			taken_now += 1
 		if taken_now > 0:
+			GameState.spawn_item_arc(get_parent(),carried_items[0],_target_node.output_zone.global_position+Vector3.UP*0.31,carry_anchor.global_position,0.18)
 			_pulse_squash(1.08, 0.92, 1.08)
 		_rebuild_stack()
 	elif _is_delivering and _target_node != null:
@@ -588,6 +589,8 @@ func _complete_work_task() -> void:
 				delivered = _target_node.add_input_item(item)
 			if not delivered:
 				break
+			if not delivered_any:
+				GameState.spawn_item_arc(get_parent(),item,carry_anchor.global_position,_target_pos+Vector3.UP*0.27,0.2)
 			carried_items.pop_front()
 			delivered_any = true
 		if delivered_any:

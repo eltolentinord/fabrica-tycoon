@@ -19,9 +19,8 @@ static func get_tone(kind: String) -> AudioStream:
 		return _cache[kind] as AudioStream
 
 	var ogg_path := AUDIO_DIR + "sfx_" + kind + ".ogg"
-	var abs_path: String = ProjectSettings.globalize_path(ogg_path)
-	if FileAccess.file_exists(abs_path):
-		var ogg := AudioStreamOggVorbis.load_from_file(abs_path)
+	if ResourceLoader.exists(ogg_path):
+		var ogg := load(ogg_path) as AudioStreamOggVorbis
 		if ogg != null:
 			if kind == "trimmer_idle" or kind == "trimmer_cut":
 				ogg.loop = true
@@ -37,9 +36,8 @@ static func get_music(track_id: String) -> AudioStream:
 	if _music_cache.has(track_id):
 		return _music_cache[track_id] as AudioStream
 	var ogg_path := AUDIO_DIR + "music_" + track_id + ".ogg"
-	var abs_path: String = ProjectSettings.globalize_path(ogg_path)
-	if FileAccess.file_exists(abs_path):
-		var ogg := AudioStreamOggVorbis.load_from_file(abs_path)
+	if ResourceLoader.exists(ogg_path):
+		var ogg := load(ogg_path) as AudioStreamOggVorbis
 		if ogg != null:
 			ogg.loop = true
 			_music_cache[track_id] = ogg
@@ -66,7 +64,7 @@ static func play_one_shot(host: Node, kind: String, pitch: float = 1.0, volume_d
 	while _pool.size() < POOL_SIZE:
 		var np := AudioStreamPlayer.new()
 		np.name = "SfxPool_%d" % _pool.size()
-		tree.root.add_child(np)
+		GameState.add_child(np)
 		_pool.append(np)
 
 	var p: AudioStreamPlayer = _pool[_pool_idx % _pool.size()]
@@ -260,3 +258,13 @@ static func _make_trimmer_loop_wav(cutting: bool) -> AudioStreamWAV:
 	wav.loop_begin = 0
 	wav.loop_end = count
 	return wav
+
+
+static func stop_all() -> void:
+	for player in _pool:
+		if is_instance_valid(player):
+			player.stop()
+			player.stream = null
+	_pool.clear()
+	_cache.clear()
+	_music_cache.clear()

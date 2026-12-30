@@ -16,7 +16,7 @@ var _direction: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_PASS
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_update_default_pos()
 	resized.connect(_update_default_pos)
 
@@ -31,7 +31,7 @@ func _update_default_pos() -> void:
 		queue_redraw()
 
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch_event: InputEventScreenTouch = event
 		if touch_event.pressed:
@@ -41,8 +41,10 @@ func _input(event: InputEvent) -> void:
 				_knob_pos = touch_event.position
 				_update_direction()
 				queue_redraw()
-		elif touch_event.index == _touch_index:
-			_reset_joystick()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not event.pressed and event.index == _touch_index:
+		_reset_joystick()
 	elif event is InputEventScreenDrag:
 		var drag_event: InputEventScreenDrag = event
 		if drag_event.index == _touch_index:
@@ -56,7 +58,7 @@ func _input(event: InputEvent) -> void:
 
 func _is_in_touch_zone(pos: Vector2) -> bool:
 	var vp_size: Vector2 = get_viewport_rect().size
-	return pos.y >= vp_size.y * 0.42
+	return pos.y >= vp_size.y * 0.52 and pos.x <= vp_size.x*0.54
 
 
 func _update_direction() -> void:

@@ -21,7 +21,7 @@ func rebuild(scene_root: Node, branch_id: String, radius_pad: float = DEFAULT_PA
 	if scene_root == null:
 		return
 	_branch_id = branch_id
-	var min_xz := Vector2(-34.0, -14.5) if branch_id == "donuts_3" else Vector2(-21.0, -9.0)
+	var min_xz := Vector2(-34.0, -14.5) if branch_id == "donuts_3" else Vector2(-28.5, -9.0)
 	var max_xz := Vector2(15.5, 13.0) if branch_id == "donuts_3" else Vector2(15.0, 13.0)
 	var size_i := Vector2i(
 		maxi(8, int(ceil((max_xz.x - min_xz.x) / CELL_SIZE))),

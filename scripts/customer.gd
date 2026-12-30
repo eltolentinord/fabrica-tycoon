@@ -1,5 +1,5 @@
 extends CharacterBody3D
-## Cliente reutilizable (pooling). Camina por waypoints hacia la cola de la armería,
+## Cliente reutilizable (pooling). Camina por waypoints hacia la cola del local,
 ## muestra burbuja con el producto que pide, paga según su rango, deja propina si
 ## lo atiendes rápido y se retira (o se va enfadado si se acaba su paciencia).
 ## Usa el modelo animado customer.glb (idle / walk / walk_carry / happy).
@@ -32,9 +32,8 @@ const WORKER_UNIFORM := preload("res://scripts/utils/worker_uniform.gd")
 @onready var bubble_icon: MeshInstance3D = $BubbleBg/BubbleIcon
 @onready var carried_item_mesh: MeshInstance3D = $CarriedItemMesh
 
-## Plantilla compartida: el .glb se parsea una sola vez y se duplica por cliente.
-static var _model_template: Node3D = null
-static var _vip_visual: Node3D = null
+
+var _vip_visual: Node3D = null
 var _rank_mat_cache: Dictionary = {}
 static var _insignia_box_mesh: BoxMesh = null
 var _carry_box_mesh: BoxMesh = null
@@ -192,18 +191,7 @@ func _setup_visuals() -> void:
 ## --- Modelo y animaciones -------------------------------------------------
 
 func _instantiate_model() -> Node3D:
-	if _model_template == null:
-		var gltf := GLTFDocument.new()
-		var gltf_state := GLTFState.new()
-		var abs_path: String = ProjectSettings.globalize_path("res://assets/models/customer.glb")
-		if gltf.append_from_file(abs_path, gltf_state) != OK:
-			push_warning("No se pudo cargar customer.glb.")
-			return null
-		_model_template = gltf.generate_scene(gltf_state)
-		if _model_template == null:
-			return null
-		GameState.normalize_scene_materials(_model_template)
-	return _model_template.duplicate() as Node3D
+	return GameState.model("res://assets/models/customer.glb")
 
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
@@ -493,7 +481,7 @@ func _build_requests(rank: Dictionary) -> void:
 		req_item = GameState.get_top_product()
 	wants.append(req_item)
 	requests.clear()
-	var max_qty: int = maxi(MAX_ORDER_QTY, int(rank.get("bulk_count", bulk_count))) if GameState.is_pad_purchased("pad_oven") else 1
+	var max_qty := clampi(int(rank.get("bulk_count", bulk_count))+GameState.marketing_level,1,MAX_ORDER_QTY)
 	var qty: int = randi_range(1, max_qty)
 	for _i in range(qty):
 		requests.append(req_item)
@@ -584,13 +572,13 @@ func _physics_process(delta: float) -> void:
 				_face_point(_counter.global_position, delta)
 			_happy_timer -= delta
 			if _happy_timer <= 0.0:
-				if dining_ref != null and _carrying and randf() < 0.50 and dining_ref.has_method("try_reserve_table"):
+				if dining_ref != null and _carrying and bool(rank_data.get("dine_in",randf() < 0.50)) and dining_ref.has_method("try_reserve_table"):
 					var t_idx: int = dining_ref.try_reserve_table()
 					if t_idx >= 0:
 						_table_idx = t_idx
 						_table_pos = dining_ref.get_seat_position(t_idx)
 						# Ruta dinámica segura por el pasillo frontal según sucursal (evita mostrador y murete).
-						var door_x: float = (_counter.global_position.x - 4.4) if _counter != null else 0.52
+						var door_x: float = (_counter.global_position.x - 4.98) if _counter != null else 0.52
 						var lane_z: float = 3.55 if GameState.current_branch_id == "donuts_3" else 3.30
 						var front_z: float = (_counter.global_position.z + 1.55) if _counter != null else 7.65
 						_table_waypoints.assign([
@@ -599,7 +587,6 @@ func _physics_process(delta: float) -> void:
 							Vector3(_table_pos.x, 0.06, lane_z),
 							_table_pos,
 						])
-						collision_shape.set_deferred("disabled", true)
 						state = State.TO_TABLE
 						_play_anim("walk_carry")
 						_announce_leave()
@@ -610,7 +597,7 @@ func _physics_process(delta: float) -> void:
 				_start_leaving()
 		State.TO_TABLE:
 			var tw_dest: Vector3 = _table_waypoints[0] if not _table_waypoints.is_empty() else _table_pos
-			if _move_direct(tw_dest, delta, 0.14):
+			if _move_toward_target(tw_dest, delta):
 				if not _table_waypoints.is_empty():
 					_table_waypoints.remove_at(0)
 				if _table_waypoints.is_empty():
@@ -654,13 +641,19 @@ func _physics_process(delta: float) -> void:
 				_spawn_yum_popup()
 				_table_idx = -1
 				# Regresar por el mismo paso lateral despejado hacia la salida.
-				var door_x2: float = (_counter.global_position.x - 4.4) if _counter != null else 0.52
+				var door_x2: float = (_counter.global_position.x - 4.98) if _counter != null else 0.52
 				var lane_z2: float = 3.55 if GameState.current_branch_id == "donuts_3" else 3.30
 				exit_waypoints.assign([
 					Vector3(_table_pos.x, 0.06, lane_z2),
 					Vector3(door_x2, 0.06, lane_z2),
-					Vector3(door_x2, 0.06, 8.55),
 				])
+				if GameState.current_branch_id == "donuts_3":
+					# La abertura del palacio empieza en x=2.40, más allá del mostrador.
+					exit_waypoints.append(Vector3(door_x2, 0.06, 7.55))
+					exit_waypoints.append(Vector3(2.96, 0.06, 7.55))
+					exit_waypoints.append(Vector3(2.96, 0.06, 9.55))
+				else:
+					exit_waypoints.append(Vector3(door_x2, 0.06, 8.55))
 				collision_shape.set_deferred("disabled", false)
 				_start_leaving()
 		State.LEAVING:
@@ -767,14 +760,14 @@ func _update_patience_visual() -> void:
 func _try_buy() -> void:
 	if not _counter.has_method("sell_item_type"):
 		return
-	var tip_mult: float = 1.0 + _tip_bonus if _front_timer <= patience * 0.5 else 1.0
-	var res: Dictionary = _counter.sell_item_type(requests[0], rank_mult, tip_mult)
+	var tip_mult: float = 1.0 + _tip_bonus if _front_timer <= _tip_window else 1.0
+	var res: Dictionary = _counter.sell_item_type(requests[0], rank_mult, tip_mult, self)
 	if not bool(res.get("sold", false)):
 		return
 	var sold_item: String = str(res.get("item_type", requests[0]))
 	_last_paid_price += maxi(1, int(res.get("price", 1)))
 	_bought_count += 1
-	_buy_cd = BUY_INTERVAL
+	_buy_cd = BUY_INTERVAL / GameState.get_worker_action_speed_mult()
 	requests.remove_at(0)
 	_front_timer = 0.0
 	_impatient_popup_cd = 0.0
@@ -887,35 +880,6 @@ func _compute_crowd_avoidance(move_dir: Vector3 = Vector3.ZERO) -> Vector3:
 		if plen > 0.04 and plen < 0.96:
 			push += (pd / plen) * (0.96 - plen) * 1.15
 	return push
-
-
-func _move_direct(dest: Vector3, delta: float, arrive_dist: float = 0.14) -> bool:
-	var diff: Vector3 = dest - global_position
-	diff.y = 0.0
-	var dist: float = diff.length()
-	if dist <= arrive_dist:
-		global_position.x = dest.x
-		global_position.z = dest.z
-		velocity = Vector3.ZERO
-		_move_vel = Vector3.ZERO
-		_play_anim("idle")
-		if _anim_player != null:
-			_anim_player.speed_scale = 1.0
-		return true
-	var dir: Vector3 = diff / dist
-	var des_spd: float = move_speed * clampf(dist / 0.85, 0.45, 1.0)
-	_move_vel.x = move_toward(_move_vel.x, dir.x * des_spd, CUST_ACCEL * delta)
-	_move_vel.z = move_toward(_move_vel.z, dir.z * des_spd, CUST_ACCEL * delta)
-	global_position.x += _move_vel.x * delta
-	global_position.z += _move_vel.z * delta
-	var real_spd: float = Vector2(_move_vel.x, _move_vel.z).length()
-	_walk_t += delta
-	body_mesh.position.y = sin(_walk_t * 10.0) * 0.022 * clampf(real_spd / move_speed, 0.0, 1.0)
-	_play_anim("walk_carry" if _carrying else "walk")
-	if _anim_player != null:
-		_anim_player.speed_scale = clampf(real_spd / move_speed, 0.60, 1.18)
-	body_mesh.rotation.y = lerp_angle(body_mesh.rotation.y, _yaw_to(dir), 1.0 - exp(-TURN_RATE * delta))
-	return false
 
 
 func _request_nav_path(goal: Vector3) -> void:
@@ -1042,6 +1006,9 @@ func _complete_purchase(item_type: String) -> void:
 		item_vis.position = Vector3(0.0, float(ci) * 0.12, 0.0)
 		carried_item_mesh.add_child(item_vis)
 	carried_item_mesh.visible = true
+	carried_item_mesh.scale = Vector3.ONE*0.01
+	var tw := carried_item_mesh.create_tween()
+	tw.tween_property(carried_item_mesh,"scale",Vector3.ONE,0.18).set_delay(0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_play_anim("happy", 0.1)
 	_spawn_happy_popup()
 	# El hueco de la cola se libera cuando el cliente realmente se marcha,

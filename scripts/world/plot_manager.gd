@@ -39,19 +39,12 @@ func _load_local() -> void:
 		_load_choco_palace()
 		return
 	var path := "res://assets/world/local_1.glb"
-	var abs_path: String = ProjectSettings.globalize_path(path)
-	var root: Node3D = null
-	if FileAccess.file_exists(abs_path):
-		var gltf := GLTFDocument.new()
-		var state := GLTFState.new()
-		if gltf.append_from_file(abs_path, state) == OK:
-			root = gltf.generate_scene(state) as Node3D
+	var root := GameState.model(path)
 	if root == null:
 		push_warning("PlotManager: no se pudo cargar local_1.glb, usando suelo placeholder.")
 		root = _create_placeholder_local()
 	root.name = "Local_1"
 	add_child(root)
-	GameState.normalize_scene_materials(root)
 	_register_nodes(root)
 	_disable_ground_shadows(root)
 	_convert_runtime_colliders(root)
@@ -88,6 +81,39 @@ func _build_storefront_refresh() -> void:
 	_build_refined_walls(refresh)
 	_build_outer_ground_extension(refresh)
 	_build_bakery_details(refresh)
+	_field_gateway(refresh)
+	preload("res://scripts/utils/static_batch.gd").merge(refresh)
+
+
+# La misma insignia de la azotea marca el paso hacia la materia prima.
+func _field_gateway(parent: Node3D) -> void:
+	var m := preload("res://scripts/city/model.gd").new()
+	var ice := GameState.get_branch_theme() == "strawberry"
+	var accent := "13b6b8" if ice else "ec3768"
+	var vanilla := "fff0cb"
+	for side in [-1,1]:
+		for y in [0.28,1.76,2.31]:
+			m.box(Vector3(0,y,side*1.75),Vector3(0.46,0.17,0.46),vanilla if y!=1.76 else accent)
+		m.box(Vector3(0.25,1.99,side*1.75),Vector3(0.23,0.32,0.28),"ffe091")
+	for i in range(-4,5):
+		var color := accent if i%2==0 else vanilla
+		m.box(Vector3(0.06,2.8,i*0.46),Vector3(1.15,0.15,0.46),color,Vector3(0,0,-0.19))
+		m.ball(Vector3(0.59,2.64,i*0.46),Vector3(0.26,0.35,0.46),color)
+	if ice:
+		for j in range(-1,2):
+			var pos := Vector3(0,3.16+0.65*(1-abs(j)),j*0.49)
+			m.ball(pos,Vector3.ONE*0.96,["fa657b","ffdf89","ac68e2"][j+1])
+	else:
+		var tilt := Vector3(0.93,0.84,0)
+		var axis := Basis.from_euler(tilt)
+		var p := Vector3(0,3.45,0)
+		m.ring(p,0.63,0.28,"d68c4c",tilt)
+		m.ring(p+axis.y*0.11,0.63,0.265,accent,tilt)
+		for i in 14:
+			var a := TAU*i/14.0
+			var sprinkle := p+axis*Vector3(cos(a)*0.64,0.371,sin(a)*0.64)
+			m.ball(sprinkle,Vector3(0.16,0.072,0.082),[vanilla,"ffce46","49edde"][i%3],axis.get_euler())
+	m.build(parent,"EntradaHuerta",Vector3(-11.12,0,-3.5))
 
 
 func _build_outer_ground_extension(parent: Node3D) -> void:
@@ -890,30 +916,17 @@ func get_upgrade_pad_position(index: int) -> Variant:
 
 func _load_choco_palace() -> void:
 	# Registra los anclajes estándar de local_1.glb pero oculta su carcasa y sus colisiones.
-	var base_abs: String = ProjectSettings.globalize_path("res://assets/world/local_1.glb")
-	if FileAccess.file_exists(base_abs):
-		var g0 := GLTFDocument.new()
-		var s0 := GLTFState.new()
-		if g0.append_from_file(base_abs, s0) == OK:
-			var r0 := g0.generate_scene(s0) as Node3D
-			if r0 != null:
-				r0.name = "Local_1_HiddenAnchors"
-				r0.visible = false
-				add_child(r0)
-				_register_nodes(r0)
+	var anchors := GameState.model("res://assets/world/local_1.glb")
+	if anchors:
+		anchors.name = "Local_1_HiddenAnchors"
+		anchors.visible = false
+		add_child(anchors)
+		_register_nodes(anchors)
 
-	# Carga el Palacio Imperial de Chocolatería Real (52×30 m, ábside octogonal + río + puente).
-	var palace_abs: String = ProjectSettings.globalize_path("res://assets/world/choco_palace.glb")
-	var palace: Node3D = null
-	if FileAccess.file_exists(palace_abs):
-		var g1 := GLTFDocument.new()
-		var s1 := GLTFState.new()
-		if g1.append_from_file(palace_abs, s1) == OK:
-			palace = g1.generate_scene(s1) as Node3D
+	var palace := GameState.model("res://assets/world/choco_palace.glb")
 	if palace != null:
 		palace.name = "ChocoPalace"
 		add_child(palace)
-		GameState.normalize_scene_materials(palace)
 		for mi in palace.find_children("*", "MeshInstance3D", true, false):
 			var mn := str(mi.name)
 			if mn.begins_with("Tile_") or mn.begins_with("Carpet") or mn.begins_with("ApseFloor") or mn.begins_with("ApseBorder") or mn.begins_with("PalaceFoundation") or mn.begins_with("PalaceSidewalk") or mn.begins_with("BridgeDeck") or mn.begins_with("BridgeRamp"):
@@ -941,7 +954,7 @@ func _load_choco_palace() -> void:
 	_finish_box(ext, Vector3(9.4, 0.016, 2.9), dpos, burg)
 	_finish_box(ext, Vector3(9.0, 0.020, 2.5), dpos + Vector3(0.0, 0.004, 0.0), champ)
 	var dlbl := Label3D.new(); dlbl.font = BrandStyle.font_black(); dlbl.text = "SALÓN REAL"
-	dlbl.rotation_degrees = Vector3(-90.0, 45.0, 0.0); dlbl.position = Vector3(-5.2, 0.115, 6.72)
+	dlbl.rotation_degrees = Vector3(-90.0, 45.0, 0.0); dlbl.position = Vector3(-5.2, 0.115, 6.68)
 	dlbl.font_size = 32; dlbl.pixel_size = 0.0070; dlbl.outline_size = 10
 	dlbl.modulate = Color.WHITE; dlbl.outline_modulate = Color(0.46, 0.08, 0.14)
 	ext.add_child(dlbl)
@@ -997,6 +1010,8 @@ func _load_choco_palace() -> void:
 		var bc := CollisionShape3D.new()
 		var bsh := BoxShape3D.new(); bsh.size = bseg[1]; bc.shape = bsh
 		bb.add_child(bc); ext.add_child(bb)
+
+	preload("res://scripts/utils/static_batch.gd").merge(ext)
 
 
 func get_camera_bounds() -> Dictionary:

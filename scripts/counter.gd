@@ -17,9 +17,12 @@ const TextureLoader := preload("res://scripts/utils/texture_loader.gd")
 @onready var title_label: Label3D = $TitleLabel
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
 
+var _cashier := preload("res://scripts/world/cashier.gd").new()
 var stored_items: Array[String] = []
 var max_items: int = 12
-var pending_cash: int = 0
+var pending_cash: int:
+	get: return GameState.till
+	set(value): GameState.till = value
 var queue_positions: Array[Vector3] = []
 var _player_in_drop: Node3D = null
 var _active_drop_pad: MeshInstance3D = null
@@ -40,6 +43,8 @@ var _tray_badges: Dictionary = {}
 func _ready() -> void:
 	max_items = GameState.get_counter_max_items()
 	_setup_visuals()
+	add_child(_cashier)
+	_rebuild_cash_stack()
 	drop_zone.body_entered.connect(_on_drop_entered)
 	drop_zone.body_exited.connect(_on_drop_exited)
 	cash_zone.body_entered.connect(_on_cash_entered)
@@ -346,19 +351,6 @@ func _build_decor() -> void:
 		plate.position = Vector3(float(td[0]), 0.965, 0.0)
 		decor.add_child(plate)
 
-	var reg_mat := StandardMaterial3D.new()
-	reg_mat.albedo_color = Color(0.40, 0.72, 0.82)
-	reg_mat.albedo_texture = TextureLoader.from_file("res://assets/textures/tex_steel.png")
-	reg_mat.roughness = 0.68
-	reg_mat.metallic_specular = 0.20
-	var reg := MeshInstance3D.new()
-	var rm := BoxMesh.new()
-	rm.size = Vector3(0.55, 0.30, 0.48)
-	rm.material = reg_mat
-	reg.mesh = rm
-	reg.position = Vector3(-4.0, 1.11, 0.0)
-	decor.add_child(reg)
-
 
 func _play_pop_in() -> void:
 	scale = Vector3(0.05, 0.05, 0.05)
@@ -387,6 +379,7 @@ func _process(delta: float) -> void:
 
 
 func _try_take_from_player() -> void:
+	if stored_items.size() >= max_items: return
 	if _player_in_drop == null or not _player_in_drop.has_method("has_item"):
 		return
 	for item in _player_in_drop.carried_items:
@@ -415,6 +408,7 @@ func _try_take_from_player() -> void:
 
 
 func add_product(item_type: String) -> bool:
+	if stored_items.size() >= max_items: return false
 	if item_type in ["masa", "pulpa_fria", "grano_tostado"] or not GameState.is_sellable(item_type):
 		return false
 	stored_items.append(item_type)
@@ -461,26 +455,12 @@ func sell_min_quality(min_quality: int, _allow_masa: bool = false, mult: float =
 			best_idx = i
 	if best_idx == -1:
 		return {"sold": false}
-	var item_type: String = stored_items[best_idx]
-	stored_items.remove_at(best_idx)
-	_rebuild_product_stack()
-	var tray_stack: Node3D = _get_tray_stack_for(item_type)
-	var front_window: Vector3 = Vector3(tray_stack.global_position.x, global_position.y + 0.95, global_position.z + 1.15)
-	GameState.spawn_item_arc(get_parent(), item_type, tray_stack.global_position + Vector3(0.0, 0.2, 0.0), front_window, 0.22)
-	var base_val: int = GameState.get_item_base_value(item_type)
-	var m_mult: float = GameState.get_item_value_mult(item_type)
-	var fresh_mult: float = 1.4 if (str(GameState.get_branch_meta().get("gimmick", "")) == "heat_wave" and tip_mult > 1.0) else 1.0
-	var price: int = maxi(1, int(round(float(base_val) * m_mult * GameState.sell_value_mult * GameState.get_active_sale_event_mult() * fresh_mult * mult * tip_mult)))
-	GameState.register_sale_combo()
-	pending_cash += price
-	_rebuild_cash_stack()
-	_play_sale_fx(price)
-	return {"sold": true, "item_type": item_type, "price": price}
+	return sell_item_type(stored_items[best_idx], mult, tip_mult)
 
 
 ## Vende una unidad del ítem pedido. `mult` es el multiplicador del rango del
 ## cliente y `tip_mult` la propina por atender rápido.
-func sell_item_type(item_type: String, mult: float = 1.0, tip_mult: float = 1.0) -> Dictionary:
+func sell_item_type(item_type: String, mult: float = 1.0, tip_mult: float = 1.0, guest: Node3D = null) -> Dictionary:
 	var idx: int = stored_items.find(item_type)
 	if idx == -1:
 		return {"sold": false}
@@ -488,6 +468,10 @@ func sell_item_type(item_type: String, mult: float = 1.0, tip_mult: float = 1.0)
 	_rebuild_product_stack()
 	var tray_stack: Node3D = _get_tray_stack_for(item_type)
 	var front_window: Vector3 = Vector3(tray_stack.global_position.x, global_position.y + 0.95, global_position.z + 1.15)
+	if guest:
+		_cashier.hand_over(guest)
+		front_window = guest.global_position+Vector3(0,0.88,-0.28)
+		GameState.spawn_item_arc(get_parent(),"cash_bill",front_window, cash_stack.global_position+Vector3.UP*0.36,0.39)
 	GameState.spawn_item_arc(get_parent(), item_type, tray_stack.global_position + Vector3(0.0, 0.2, 0.0), front_window, 0.22)
 	var base_val: int = GameState.get_item_base_value(item_type)
 	var m_mult: float = GameState.get_item_value_mult(item_type)
@@ -503,14 +487,7 @@ func sell_item_type(item_type: String, mult: float = 1.0, tip_mult: float = 1.0)
 func sell_one_product(mult: float = 1.0, tip_mult: float = 1.0) -> Dictionary:
 	if stored_items.is_empty():
 		return {"sold": false}
-	var item_type: String = stored_items.pop_front()
-	_rebuild_product_stack()
-	var base_val: int = GameState.get_item_base_value(item_type)
-	var price: int = maxi(1, int(round(float(base_val) * GameState.sell_value_mult * mult * tip_mult)))
-	pending_cash += price
-	_rebuild_cash_stack()
-	_play_sale_fx(price)
-	return {"sold": true, "item_type": item_type, "price": price}
+	return sell_item_type(stored_items.front(), mult, tip_mult)
 
 
 func _play_sale_fx(price: int) -> void:
@@ -684,12 +661,12 @@ func _sync_tray_stack(container: Node3D, items: Array[String]) -> void:
 
 
 func _rebuild_cash_stack() -> void:
-	for child in cash_stack.get_children():
-		child.queue_free()
-	if pending_cash <= 0:
-		return
-	var bill_count: int = clampi(ceili(float(pending_cash) / 8.0), 1, 24)
-	for i in range(bill_count):
+	var bill_count := clampi(ceili(float(pending_cash) / 8.0),0,16)
+	while cash_stack.get_child_count()>bill_count:
+		var last := cash_stack.get_child(-1)
+		cash_stack.remove_child(last)
+		last.queue_free()
+	for i in range(cash_stack.get_child_count(),bill_count):
 		var bill: Node3D = GameState.create_item_visual("cash_bill", Vector3(0.44, 0.10, 0.24), 0.45)
 		var col: int = i % 2
 		var row: int = floori(float(i) / 2.0)

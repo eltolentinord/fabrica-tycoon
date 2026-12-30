@@ -69,6 +69,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func setup(player_ref: CharacterBody3D) -> void:
 	_player = player_ref
 	_sfx = AudioStreamPlayer.new()
+	_sfx.bus = "SFX"
 	add_child(_sfx)
 	_build_pond_and_dock()
 	_build_swimming_berries()

@@ -276,7 +276,7 @@ func _deliver_one_to_lead(item_type: String, from_pos: Vector3) -> void:
 	GameState.spawn_item_arc(get_parent(), item_type, from_pos, Vector3(WINDOW_POS.x, 1.35, LANE_Z), 0.24)
 	SoundFX.play_one_shot(self, "drop", 1.08, -3.0, 0.04)
 	var base_p: int = maxi(12, GameState.get_item_base_value(item_type))
-	var val: int = int(round(float(base_p) * GameState.sell_value_mult * GameState.get_active_sale_event_mult() * 1.6))
+	var val: int = int(round(float(base_p) * GameState.get_item_value_mult(item_type) * GameState.sell_value_mult * GameState.get_active_sale_event_mult() * 1.6))
 	_pending_cash += val
 	_rebuild_cash_stack()
 	if int(lead["got"]) >= int(lead["need"]):

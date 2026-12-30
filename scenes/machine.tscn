@@ -30,6 +30,7 @@ script = ExtResource("1_mach")
 [node name="TitleLabel" type="Label3D" parent="." unique_id=1162565364]
 
 [node name="SfxPlayer" type="AudioStreamPlayer" parent="." unique_id=1627495770]
+bus = "SFX"
 
 [node name="BodyCollision" type="StaticBody3D" parent="." unique_id=257153705]
 

@@ -1,0 +1,149 @@
+extends RefCounted
+
+const Model := preload("res://scripts/city/model.gd")
+const CREAM := "fff2cf"
+const BERRY := "ec3768"
+const TEAL := "12b6bf"
+const GOLD := "ffb02c"
+const COCOA := "6e3345"
+const GLASS := "294b69"
+
+static func _window(m: Model, x: float, z: float, w: float, trim: String, door := false) -> void:
+	var y := 1.01 if door else 1.21
+	var h := 1.98 if door else 1.52
+	m.box(Vector3(x,y,z), Vector3(w+0.18,h+0.18,0.16), trim)
+	m.box(Vector3(x,y,z+0.085), Vector3(w,h,0.12), GLASS)
+	m.box(Vector3(x,y,z+0.15), Vector3(0.07,h,0.055), trim)
+	if door:
+		m.box(Vector3(x,0.14,z+0.33), Vector3(w+0.33,0.16,0.67), CREAM)
+		m.box(Vector3(x,0.055,z+0.68), Vector3(w+0.65,0.1,0.39), "dfb087")
+		for side in [-1,1]:
+			m.box(Vector3(x+side*0.14,1,z+0.23),Vector3(0.06,0.41,0.1),GOLD)
+	else:
+		m.box(Vector3(x,0.45,z+0.22),Vector3(w+0.34,0.15,0.42),CREAM)
+		for j in 3:
+			m.ball(Vector3(x+(j-1)*w*0.3,0.68,z+0.17),Vector3(0.36,0.31,0.25),["ffc342","ff719d","89ead2"][j])
+	m.box(Vector3(x-w*0.25,y+0.28,z+0.154),Vector3(0.105,0.61,0.02),"85d7eb",Vector3(0,0,-0.42))
+
+static func _awning(m: Model, x: float, z: float, y: float, n: int, color: String) -> void:
+	for i in n:
+		var px := x+(i-(n-1)*0.5)*0.49
+		var col := CREAM if i%2 else color
+		m.box(Vector3(px,y,z),Vector3(0.491,0.18,1.12),col,Vector3(0.35,0,0))
+		m.ball(Vector3(px,y-0.25,z+0.49),Vector3(0.52,0.51,0.28),col)
+
+static func _donut(m: Model) -> void:
+	m.box(Vector3(0,1.5,0),Vector3(6.55,3,4.5),"ffb97a")
+	for y in [0.25,2.87]:
+		m.box(Vector3(0,y,0),Vector3(6.72,0.34,4.66),BERRY)
+	for side in [-1,1]:
+		_window(m,side*2.11,2.3,1.57,CREAM)
+		m.tube(Vector3(side*3.18,1.55,2.22),0.18,2.9,CREAM)
+	_window(m,0,2.3,1.34,COCOA,true)
+	for i in 3:
+		m.box(Vector3(3.29,1.34,i*1.36-1.36),Vector3(0.18,1.76,1.25),CREAM)
+		m.box(Vector3(3.38,1.34,i*1.36-1.36),Vector3(0.08,1.52,1.04),GLASS)
+		m.box(Vector3(3.45,1.68,i*1.36-1.36),Vector3(0.07,0.09,1.04),CREAM)
+	_awning(m,0,2.78,2.53,13,BERRY)
+	m.box(Vector3(0,3.1,0),Vector3(7.06,0.34,4.98),CREAM)
+	m.box(Vector3(0,3.35,0),Vector3(6.92,0.34,4.81),BERRY)
+	m.box(Vector3(0,3.55,0),Vector3(6.53,0.18,4.46),"ff89a9")
+	for i in 12:
+		m.ball(Vector3(i*0.56-3.08,3.38,2.37),Vector3(0.68,0.56+sin(i*4.0)*0.21,0.39),"ff89a9")
+	for x in [-2.69,2.69]:
+		m.tube(Vector3(x,3.79,-1.42),0.36,0.6,COCOA)
+		m.tube(Vector3(x,4.12,-1.42),0.43,0.18,CREAM)
+	# Rosquilla inclinada hacia la cámara con cobertura y confites independientes.
+	var tilt := Vector3(0.87,0.41,0)
+	var axis := Basis.from_euler(tilt)
+	var center := Vector3(0,4.78,0.24)
+	m.ring(center,1.19,0.63,"c96627",tilt)
+	m.ring(center+axis.y*0.22,1.19,0.61,"ff4983",tilt)
+	for i in 32:
+		var a := TAU*i/32
+		var v := Vector3(cos(a),0,sin(a))
+		var point := center+axis*(v*(1.19+0.31*sin(i*2.41))+Vector3.UP*(0.809-0.072*absf(sin(i*2.41))))
+		m.ball(point,Vector3(0.29,0.106,0.103),[CREAM,"51edf0","ffd339","9443ac"][i%4],(axis*Basis(Vector3.UP,a*3)).get_euler())
+
+static func _pop(m: Model) -> void:
+	# Quiosco de helados Art Déco con dos miradores curvos.
+	m.box(Vector3(0,1.44,-0.37),Vector3(5.85,2.88,3.15),"8be6df")
+	for x in [-2.0,2.0]:
+		m.tube(Vector3(x,1.32,0.8),1.26,2.64,"24adb9",1,Vector3.ZERO,20)
+		m.tube(Vector3(x,1.36,0.8),1.29,1.55,GLASS,1,Vector3.ZERO,20)
+		for i in 6:
+			var a := (i-2.5)*0.64
+			m.tube(Vector3(x+sin(a)*1.31,1.36,0.8+cos(a)*1.31),0.057,1.62,CREAM)
+		for y in [0.56,2.15,2.81]:
+			m.tube(Vector3(x,y,0.8),1.41,0.18,CREAM,1,Vector3.ZERO,20)
+		m.tube(Vector3(x,2.53,0.8),1.38,0.5,TEAL,1,Vector3.ZERO,20)
+		m.ball(Vector3(x,2.95,0.8),Vector3(2.74,0.84,2.74),"83edec")
+	m.box(Vector3(0,1.44,1.23),Vector3(2.21,2.88,1.73),CREAM)
+	_window(m,0,2.12,1.51,"be437a",true)
+	_awning(m,0,2.53,2.49,5,"ff6d95")
+	for i in 3:
+		m.box(Vector3(0,2.91+i*0.22,-0.54),Vector3(6.35-0.44*i,0.26,3.72-i*0.42),[TEAL,CREAM,"4ecfd4"][i])
+	m.tube(Vector3(0,4.13,0),0.38,1.87,"ec8d3e",2.55)
+	for i in 4:
+		m.ring(Vector3(0,3.65+i*0.36,0),0.53+i*0.108,0.045,"ffcb69")
+	for i in 3:
+		m.ball(Vector3((i-1)*0.61,5.28+0.77*(i%2),0),Vector3.ONE*(1.69-i*0.05),["ff8fad",CREAM,"ab77e8"][i])
+	m.ball(Vector3(0,6.91,0),Vector3.ONE*0.56,"f42c56")
+	m.tube(Vector3(0.12,7.25,0),0.046,0.48,"398750",1,Vector3(0,0,-0.46))
+
+static func _palace(m: Model) -> void:
+	m.box(Vector3(0,1.7,0),Vector3(6.07,3.4,4.1),COCOA)
+	for y in [0.23,2.75,3.42]:
+		m.box(Vector3(0,y,0),Vector3(6.43,0.22,4.31),GOLD)
+	for side in [-1,1]:
+		var x: float = side*2.78
+		m.tube(Vector3(x,1.91,1.54),0.89,3.8,"914453",1,Vector3.ZERO,8)
+		m.tube(Vector3(x,1.74,1.54),0.91,1.81,GLASS,1,Vector3.ZERO,8)
+		for y in [0.31,0.84,2.63,3.56,3.98]:
+			m.tube(Vector3(x,y,1.54),1.01,0.18,GOLD,1,Vector3.ZERO,8)
+		for j in [-1,0,1]:
+			m.tube(Vector3(x+sin(j*0.785)*0.9,1.72,1.54+cos(j*0.785)*0.9),0.07,1.74,GOLD)
+		m.ball(Vector3(x,4.05,1.54),Vector3(2.03,2.14,2.03),"513364")
+		m.tube(Vector3(x,5.15,1.54),0.14,0.69,GOLD,0.1)
+		m.ball(Vector3(x,5.49,1.54),Vector3.ONE*0.29,GOLD)
+		_window(m,side*1.46,2.09,0.54,GOLD)
+	_window(m,0,2.09,1.62,GOLD,true)
+	_awning(m,0,2.56,2.52,5,"953d5b")
+	m.box(Vector3(0,3.68,-0.28),Vector3(5.94,0.44,3.57),"4e2c43")
+	for x in 5:
+		for z in 3:
+			m.box(Vector3((x-2)*1.15,3.95,z*1.13-1.4),Vector3(1.06,0.39,1.04),"8a4437")
+	# Corona de cinco puntas.
+	m.tube(Vector3(0,4.39,0.93),1.01,0.61,GOLD,1.23)
+	m.ring(Vector3(0,4.21,0.93),1.05,0.1,"ffda6d")
+	for i in 7:
+		var a := TAU*i/7
+		var p := Vector3(sin(a),0,cos(a))
+		m.tube(Vector3(0,5.09,0.93)+p*1.09,0.51,0.99,GOLD,0.09)
+		m.ball(Vector3(0,5.56,0.93)+p*1.09,Vector3.ONE*0.3,"ffe682")
+		m.ball(Vector3(0,4.52,0.93)+p*1.16,Vector3(0.27,0.34,0.27),"ea3968")
+
+static func build(parent: Node3D, index: int, pos: Vector3, tier: int) -> Node3D:
+	var m := Model.new()
+	match index:
+		0: _donut(m)
+		1: _pop(m)
+		2: _palace(m)
+	for side in [-1,1]:
+		m.tube(Vector3(1.29*side,0.37,2.99),0.27,0.62,"c56544",1.26)
+		m.ball(Vector3(1.29*side,0.89,2.99),Vector3(0.82,1,0.82),"58bb44")
+		if tier >= 1:
+			for j in 3:
+				m.ball(Vector3(1.29*side+(j-1)*0.19,1.21,3.18),Vector3.ONE*0.23,CREAM if j%2 else BERRY)
+		if tier >= 2:
+			m.tube(Vector3(side*2.73,1.02,3.39),0.06,2,COCOA)
+			m.tube(Vector3(side*2.73,2.07,3.39),0.91,0.55,[BERRY,TEAL,GOLD][index],0.12)
+			m.tube(Vector3(side*2.73,0.76,3.39),0.57,0.1,CREAM)
+			for j in [-1,1]:
+				m.tube(Vector3(side*2.73+j*0.7,0.29,3.39),0.23,0.51,COCOA)
+				m.tube(Vector3(side*2.73+j*0.7,0.57,3.39),0.29,0.14,GOLD)
+		if tier >= 3:
+			m.tube(Vector3(2*side,4.71,-1.31),0.05,2.82,GOLD)
+			m.box(Vector3(2.43*side,5.79,-1.31),Vector3(0.82,0.62,0.08),BERRY)
+			m.ball(Vector3(2*side,6.14,-1.31),Vector3.ONE*0.24,GOLD)
+	return m.build(parent,["Donuteria","Pop","Real"][index],pos)

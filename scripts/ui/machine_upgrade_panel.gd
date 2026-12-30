@@ -33,6 +33,9 @@ func open_for(machine_id: String) -> void:
 	_hot_index = randi() % 3
 	_layout_card()
 	visible = true
+	_card_root.pivot_offset = _card_root.custom_minimum_size*0.5
+	_card_root.scale = Vector2.ONE*0.85
+	create_tween().tween_property(_card_root,"scale",Vector2.ONE,0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_refresh()
 	SoundFX.play_one_shot(self, "ui_open", 1.0, -3.0)
 

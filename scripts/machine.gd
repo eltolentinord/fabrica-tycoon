@@ -44,8 +44,7 @@ var natural_zone: bool = false
 ## Datos que main asigna antes de add_child() para elegir modelo/malla.
 var pending_data: Dictionary = {}
 
-## Modelos 3D compartidos: cada .glb se parsea una vez y se duplica por máquina.
-static var _model_cache: Dictionary = {}
+
 const BEACON_GREEN := Color(0.32, 0.92, 0.52)
 const BEACON_RED := Color(1.0, 0.26, 0.2)
 
@@ -134,8 +133,8 @@ func setup(id: String, data: Dictionary, play_pop: bool = true) -> void:
 	body_color = Color(str(data.get("color", "#0284C7")))
 	max_health = maxf(20.0, float(data.get("max_health", 100.0)))
 	health = max_health
-	wear_per_second = 0.0
-	repair_cost = 0
+	wear_per_second = maxf(0,float(data.get("wear_per_second",0)))
+	repair_cost = maxi(0,int(data.get("repair_cost",0)))
 	is_broken = false
 
 	var pos_arr: Array = data.get("position", [0.0, 0.0, 0.0])
@@ -503,28 +502,7 @@ func _apply_config() -> void:
 
 
 func _short_title(full_title: String) -> String:
-	var base := full_title
-	for suffix in [" Turbo", " Robusta", " Directa"]:
-		if base.ends_with(suffix):
-			base = base.substr(0, base.length() - suffix.length())
-			break
-	const SHORT := {
-		"Taller de Cascos": "Cascos",
-		"Forja de Armas": "Armas",
-		"Prensa de Blindaje": "Blindaje",
-		"Banco de Cohetes": "Cohetes",
-		"Ensambladora de Vehículos": "Vehículos",
-		"Fábrica de Tanques": "Tanques",
-		"Laboratorio de Energía": "Energía",
-		"Forja Láser": "Láser",
-		"Montículo de Chatarra": "Chatarra",
-		"Restos de Motor": "Motores",
-		"Tanque Quemado": "Blindaje",
-		"Robot Caído": "Núcleos",
-	}
-	if SHORT.has(base):
-		return str(SHORT[base])
-	return base
+	return full_title
 
 
 func _set_body_color(col: Color) -> void:
@@ -550,21 +528,9 @@ func _model_path() -> String:
 
 
 func _instantiate_model() -> Node3D:
-	var path := _model_path()
-	if not _model_cache.has(path):
-		var gltf := GLTFDocument.new()
-		var gltf_state := GLTFState.new()
-		var abs_path: String = ProjectSettings.globalize_path(path)
-		if gltf.append_from_file(abs_path, gltf_state) != OK:
-			push_warning("No se pudo cargar " + path + ", usando caja.")
-			return null
-		var gen_m := gltf.generate_scene(gltf_state)
-		if gen_m != null:
-			GameState.normalize_scene_materials(gen_m)
-		_model_cache[path] = gen_m
-	if _model_cache[path] == null:
-		return null
-	return (_model_cache[path] as Node3D).duplicate() as Node3D
+	if GameState.current_branch_id == "donuts_2" and pending_data.get("model","") in ["oven","decorator","glazer"]:
+		return preload("res://scripts/world/cold_line.gd").create(str(pending_data.model))
+	return GameState.model(_model_path())
 
 
 func _collect_meshes(root: Node, out: Array[MeshInstance3D]) -> void:
@@ -784,9 +750,9 @@ func _set_alarm(active: bool) -> void:
 
 ## Parpadeo de la baliza: lento en reposo, rápido mientras produce, urgente si está rota.
 func _update_beacon(delta: float) -> void:
+	_blink_t += delta
 	if _beacon_mat == null:
 		return
-	_blink_t += delta
 	if is_broken:
 		var k: float = 0.5 + 0.5 * sin(_blink_t * 11.0)
 		_beacon_mat.emission_energy_multiplier = 0.45 + k * 1.35
@@ -815,6 +781,7 @@ func _process(delta: float) -> void:
 	_update_beacon(delta)
 
 	if _output_preview != null and is_instance_valid(_output_preview):
+		_output_preview.visible = _producing or not output_items.is_empty()
 		_output_preview.rotate_y(delta * 1.6)
 		_output_preview.position.y = 2.48 + sin(_blink_t * 2.8) * 0.05
 	if _crown_node != null and is_instance_valid(_crown_node):
@@ -828,7 +795,7 @@ func _process(delta: float) -> void:
 		var pulse: float = sin(_blink_t * 7.5) * 0.030
 		var lvl_sc: float = _get_level_scale()
 		body_mesh.scale = Vector3(lvl_sc * (1.0 + pulse), lvl_sc * (1.0 - pulse * 1.2), lvl_sc * (1.0 + pulse))
-		_animate_custom_machine_parts(delta)
+		_animate_custom_machine_parts(delta * GameState.get_machine_speed_mult(machine_id) * GameState.machine_speed_mult * (2.0 if _turbo_timer>0 else 1.0))
 	elif not _reconstructing:
 		var rest_sc: float = _get_level_scale()
 		var target_v := Vector3(rest_sc, rest_sc, rest_sc)
@@ -882,8 +849,8 @@ func _handle_repair(delta: float) -> void:
 		if (pv.x * pv.x + pv.z * pv.z) >= 0.09:
 			_repair_stand_t = 0.0
 			return
+	_repair_stand_t += delta
 	if _repair_stand_t < 0.22:
-		_repair_stand_t += delta
 		return
 	_repair_try_timer -= delta
 	if _repair_try_timer > 0.0:
@@ -895,11 +862,14 @@ func _handle_repair(delta: float) -> void:
 			GameState.spend_money(repair_cost)
 		_repair_complete()
 	else:
-		repair_label.text = "REPARAR $" + GameState.format_money(repair_cost)
+		# Trabajo manual gratuito si no queda saldo para pagar al técnico.
+		repair_label.text = "Reparando… %ds" % maxi(0,ceili(4-_repair_stand_t))
+		if _repair_stand_t>=4: _repair_complete()
 
 
 func _repair_complete() -> void:
 	is_broken = false
+	_repair_stand_t = 0
 	health = max_health
 	repair_label.visible = false
 	_set_body_color(body_color)
@@ -931,7 +901,7 @@ func _handle_player_transfers(delta: float) -> void:
 
 	if _player_in_input != null and not inputs.is_empty():
 		for item_type in inputs.keys():
-			if _player_in_input.has_method("has_item") and _player_in_input.has_item(item_type):
+			if can_accept(item_type) and _player_in_input.has_method("has_item") and _player_in_input.has_item(item_type):
 				var taken: String = _player_in_input.take_item(item_type)
 				if taken != "":
 					GameState.spawn_item_arc(
@@ -969,7 +939,17 @@ func _handle_player_transfers(delta: float) -> void:
 			_spawn_pop_text("+1", Color(0.22, 0.92, 0.48), output_zone.global_position)
 
 
-func _can_produce() -> bool:
+func _batch_size() -> int:
+	var amount := output_qty + GameState.machine_output_bonus
+	if is_instance_valid(GameState.active_dynamics) and GameState.active_dynamics.has_method("get_output_bonus"):
+		amount += int(GameState.active_dynamics.call("get_output_bonus"))
+	return amount
+
+
+func _can_produce(batch: int) -> bool:
+	var capacity := max_output + GameState.machine_cap_bonus + GameState.get_machine_cap_bonus(machine_id)
+	if output_items.size() + batch > capacity:
+		return false
 	if inputs.is_empty():
 		return true
 	for item_type in inputs.keys():
@@ -995,7 +975,8 @@ func _handle_production(delta: float) -> void:
 		progress_bg.visible = false
 		_producing = false
 		return
-	if not _can_produce():
+	var batch := _batch_size()
+	if not _can_produce(batch):
 		progress_bg.visible = false
 		_progress_timer = 0.0
 		_producing = false
@@ -1009,6 +990,11 @@ func _handle_production(delta: float) -> void:
 	var effective_time: float = maxf(0.20, process_time / (GameState.machine_speed_mult * GameState.get_machine_speed_mult(machine_id) * dyn_spd))
 	if _turbo_timer > 0.0:
 		effective_time = maxf(0.14, effective_time * 0.5)
+	health = maxf(0,health-wear_per_second*GameState.wear_mult*delta)
+	_update_health_bar()
+	if health<=0:
+		_break_machine()
+		return
 	_progress_timer += delta
 	var ratio: float = clampf(_progress_timer / effective_time, 0.02, 1.0)
 	progress_fill.scale = Vector3(ratio, 1.0, 1.0)
@@ -1017,13 +1003,8 @@ func _handle_production(delta: float) -> void:
 		_progress_timer = 0.0
 		if not inputs.is_empty():
 			_consume_inputs()
-		var dyn_out: int = 0
-		if GameState.active_dynamics != null and is_instance_valid(GameState.active_dynamics) and GameState.active_dynamics.has_method("get_output_bonus"):
-			dyn_out = int(GameState.active_dynamics.call("get_output_bonus"))
-		var total_out: int = output_qty + GameState.machine_output_bonus + dyn_out
-		for i in range(total_out):
-			if output_items.size() < (max_output + GameState.machine_cap_bonus + GameState.get_machine_cap_bonus(machine_id)):
-				output_items.append(output_type)
+		for i in batch:
+			output_items.append(output_type)
 		GameState.spawn_item_arc(
 			get_parent(),
 			output_type,
@@ -1034,8 +1015,8 @@ func _handle_production(delta: float) -> void:
 		_rebuild_stack(output_stack, output_items)
 		_pulse_body()
 		_spawn_produce_puff()
-		if output_type == GameState.get_raw_sellable_item():
-			GameState.report_mission_event("produce_masa", total_out)
+		if machine_id == "mixer":
+			GameState.report_mission_event("produce_masa", batch)
 		# Solo suena suavemente si el jugador está junto a la máquina (evita pitidos al aire!)
 		if _cached_player == null or not is_instance_valid(_cached_player):
 			_cached_player = get_tree().get_first_node_in_group("player") as Node3D
@@ -1055,7 +1036,8 @@ func _break_machine() -> void:
 
 
 func _update_health_bar() -> void:
-	health_bg.visible = false
+	health_bg.visible = health < max_health*0.35 and not is_broken
+	health_fill.scale.x = maxf(0.01,health/max_health)
 
 
 func activate_turbo(duration: float = 8.0) -> void:
@@ -1253,6 +1235,7 @@ func _apply_level_tier_visuals() -> void:
 
 
 func _spawn_upgrade_particles() -> void:
+	if DisplayServer.get_name()=="headless": return
 	var burst := CPUParticles3D.new()
 	burst.one_shot = true
 	burst.explosiveness = 0.92
@@ -1279,6 +1262,7 @@ func _spawn_upgrade_particles() -> void:
 
 
 func _spawn_produce_puff() -> void:
+	if DisplayServer.get_name()=="headless" or GameState.gfx_quality==0: return
 	var puff := CPUParticles3D.new()
 	puff.one_shot = true
 	puff.explosiveness = 0.85
@@ -1292,6 +1276,8 @@ func _spawn_produce_puff() -> void:
 	var sm := SphereMesh.new()
 	sm.radius = 0.08
 	sm.height = 0.16
+	sm.rings = 3
+	sm.radial_segments = 6
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = body_color.lightened(0.28)
 	mat.roughness = 0.72

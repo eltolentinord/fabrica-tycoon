@@ -120,8 +120,8 @@ func _setup_visuals() -> void:
 	add_child(bill_icon)
 
 	title_label.font = BrandStyle.font_black()
-	title_label.rotation_degrees = Vector3(-90.0, 45.0, 0.0)
-	title_label.position = Vector3(-0.24, 0.176, -0.24)
+	title_label.rotation_degrees = Vector3(-65.0, 45.0, 0.0)
+	title_label.position = Vector3(-0.24, 0.292, -0.24)
 	title_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	title_label.no_depth_test = false
 	title_label.font_size = 34
@@ -131,8 +131,8 @@ func _setup_visuals() -> void:
 	title_label.outline_modulate = Color(0.10, 0.14, 0.22)
 
 	price_label.font = BrandStyle.font_black()
-	price_label.rotation_degrees = Vector3(-90.0, 45.0, 0.0)
-	price_label.position = Vector3(0.28, 0.176, 0.22)
+	price_label.rotation_degrees = Vector3(-65.0, 45.0, 0.0)
+	price_label.position = Vector3(0.28, 0.292, 0.22)
 	price_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	price_label.no_depth_test = false
 	price_label.font_size = 50
@@ -158,6 +158,8 @@ func _apply_pad_appearance() -> void:
 		else:
 			_border_mat.albedo_color = Color(0.94, 0.95, 0.97)
 	title_label.text = str(pad_data.get("title", "COMPRAR")).to_upper()
+	var width := title_label.font.get_string_size(title_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title_label.font_size).x
+	title_label.pixel_size = minf(0.0095,2.68/maxf(1,width))
 	_update_affordability_color()
 
 

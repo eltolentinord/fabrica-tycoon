@@ -7,7 +7,7 @@ signal departed(car: Node3D)
 
 enum State { IDLE, DRIVING_IN, PARKED, DRIVING_OUT }
 
-static var _car_template: Node3D = null
+
 const CAR_COLORS := [Color(0.36, 0.84, 0.74), Color(0.96, 0.62, 0.68), Color(0.46, 0.74, 0.96)]
 
 var state: State = State.IDLE
@@ -26,17 +26,8 @@ func _ready() -> void:
 
 
 func _build_car_visual() -> void:
-	if _car_template == null:
-		var abs_path: String = ProjectSettings.globalize_path("res://assets/models/gourmet_car.glb")
-		if FileAccess.file_exists(abs_path):
-			var gltf := GLTFDocument.new()
-			var gltf_state := GLTFState.new()
-			if gltf.append_from_file(abs_path, gltf_state) == OK:
-				_car_template = gltf.generate_scene(gltf_state) as Node3D
-
-	if _car_template != null:
-		var inst := _car_template.duplicate() as Node3D
-		GameState.normalize_scene_materials(inst)
+	var inst := GameState.model("res://assets/models/gourmet_car.glb")
+	if inst:
 		add_child(inst)
 		_tint_body_pastel(inst, CAR_COLORS[randi() % CAR_COLORS.size()])
 		for wn in ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]:

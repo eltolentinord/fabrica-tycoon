@@ -6,6 +6,9 @@ static var _cache: Dictionary = {}
 static func from_file(resource_path: String) -> Texture2D:
 	if _cache.has(resource_path):
 		return _cache[resource_path] as Texture2D
+	if ResourceLoader.exists(resource_path):
+		_cache[resource_path] = load(resource_path)
+		return _cache[resource_path] as Texture2D
 	var absolute_path := ProjectSettings.globalize_path(resource_path)
 	var image := Image.new()
 	var error := image.load(absolute_path)

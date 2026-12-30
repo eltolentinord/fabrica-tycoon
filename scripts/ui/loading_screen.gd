@@ -2,8 +2,11 @@ extends Control
 ## Pantalla de carga animada al entrar a una sucursal desde el mapa de ciudad.
 
 const TextureLoader := preload("res://scripts/utils/texture_loader.gd")
-const TARGET_SCENE := "res://scenes/main.tscn"
-const MIN_LOAD_TIME := 1.75
+# Cargar el código en el hilo principal. Los GLB sí se leen en segundo plano.
+const SHOP := preload("res://scenes/main.tscn")
+var _requests: Array[String] = []
+var _completed := 0
+const MIN_LOAD_TIME := 0.80
 
 const TIPS := [
 	"Cada sucursal tiene su propia huerta, máquinas y mejoras de productividad",
@@ -36,7 +39,12 @@ func _ready() -> void:
 	_tip_idx = randi() % TIPS.size()
 	_build_ui()
 	_spawn_sparkles()
-	ResourceLoader.load_threaded_request(TARGET_SCENE)
+	var paths := ["res://assets/world/local_1.glb", "res://assets/models/player.glb", "res://assets/models/customer.glb"]
+	if GameState.current_branch_id == "donuts_3":
+		paths.append("res://assets/world/choco_palace.glb")
+	for path in paths:
+		if GameState.request_model(path):
+			_requests.append(path)
 	# Fade-in suave desde el mapa
 	_fade_rect.color = Color(0.16, 0.09, 0.07, 1.0)
 	var tw := create_tween()
@@ -248,11 +256,23 @@ func _process(delta: float) -> void:
 			n.position.y = vh + 16.0
 
 	# Carga real en hilo + tiempo mínimo para disfrutar la animación
-	var prog := [0.0]
-	var status: int = ResourceLoader.load_threaded_get_status(TARGET_SCENE, prog)
-	var real_p: float = 1.0 if status == ResourceLoader.THREAD_LOAD_LOADED else float(prog[0])
+	var actual := float(_completed)
+	var total := _completed + _requests.size()
+	for i in range(_requests.size() - 1, -1, -1):
+		var progress := [0.0]
+		var path := _requests[i]
+		var status := ResourceLoader.load_threaded_get_status(path, progress)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			actual += float(progress[0])
+			continue
+		# Cada solicitud se consume una sola vez. El modelo tiene respaldo local.
+		GameState.finish_model_request(path)
+		_requests.remove_at(i)
+		_completed += 1
+		actual += 1.0
+	var real_p := actual / total if total > 0 else 1.0
 	var timed_p: float = clampf(_elapsed / MIN_LOAD_TIME, 0.0, 1.0)
-	_target_progress = minf(real_p, timed_p) if status == ResourceLoader.THREAD_LOAD_LOADED else minf(real_p * 0.92, timed_p)
+	_target_progress = minf(real_p, timed_p) if _requests.is_empty() else minf(real_p * 0.92, timed_p)
 	_display_progress = move_toward(_display_progress, _target_progress, maxf(delta * 0.95, absf(_target_progress - _display_progress) * delta * 6.0))
 
 	if _bar_bg != null and _bar_fill != null:
@@ -260,7 +280,7 @@ func _process(delta: float) -> void:
 		_bar_fill.size.x = max_w * _display_progress
 		_pct_label.text = "%d%%" % int(round(_display_progress * 100.0))
 
-	if not _done_loading and status == ResourceLoader.THREAD_LOAD_LOADED and _elapsed >= MIN_LOAD_TIME and _display_progress >= 0.985:
+	if not _done_loading and _requests.is_empty() and _elapsed >= MIN_LOAD_TIME and _display_progress >= 0.985:
 		_done_loading = true
 		_transition_to_game()
 
@@ -269,15 +289,12 @@ func _transition_to_game() -> void:
 	if _transitioning:
 		return
 	_transitioning = true
+	set_process(false)
 	_pct_label.text = "100%"
 	var max_w: float = maxf(0.0, _bar_bg.size.x - 10.0)
 	_bar_fill.size.x = max_w
-	var packed := ResourceLoader.load_threaded_get(TARGET_SCENE) as PackedScene
 	var tw := create_tween()
 	tw.tween_property(_fade_rect, "color:a", 1.0, 0.24)
 	tw.tween_callback(func() -> void:
-		if packed != null:
-			get_tree().change_scene_to_packed(packed)
-		else:
-			get_tree().change_scene_to_file(TARGET_SCENE)
+		get_tree().change_scene_to_packed(SHOP)
 	)

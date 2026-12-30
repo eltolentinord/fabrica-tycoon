@@ -3,7 +3,7 @@ extends RefCounted
 ## Reutiliza player.glb (sin modificar el modelo original) con materiales de uniforme
 ## corporativo compartidos, gorra/mochila del color de rol y variación individual sutil.
 
-static var _template: Node3D = null
+
 static var _mat_cache: Dictionary = {}
 
 const SKIN_VARIANTS := [
@@ -34,21 +34,6 @@ static func _get_shared_mat(col: Color, rough: float = 0.76, metal: float = 0.05
 	return m
 
 
-static func _ensure_template() -> Node3D:
-	if _template != null and is_instance_valid(_template):
-		return _template
-	var gltf := GLTFDocument.new()
-	var state := GLTFState.new()
-	var abs_path: String = ProjectSettings.globalize_path("res://assets/models/player.glb")
-	if gltf.append_from_file(abs_path, state) != OK:
-		push_warning("WorkerUniform: no se pudo cargar player.glb.")
-		return null
-	_template = gltf.generate_scene(state) as Node3D
-	if _template != null:
-		GameState.normalize_scene_materials(_template)
-	return _template
-
-
 static func get_branch_shirt_color(branch_id: String) -> Color:
 	match branch_id:
 		"donuts_2":
@@ -60,11 +45,9 @@ static func get_branch_shirt_color(branch_id: String) -> Color:
 
 
 static func create_employee_model(role_color: Color, role_name: String, branch_id: String) -> Node3D:
-	var tpl := _ensure_template()
-	if tpl == null:
+	var model := GameState.model("res://assets/models/player.glb")
+	if not model:
 		return null
-	var model := tpl.duplicate() as Node3D
-	model.scale = Vector3(1.00, 1.00, 1.00)
 	apply_uniform(model, role_color, role_name, branch_id)
 	return model
 
