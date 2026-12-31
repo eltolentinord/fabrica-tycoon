@@ -1,8 +1,9 @@
 extends Node
+const Profile := preload("res://tests/test_profile.gd")
 const Demo := preload("res://tests/showcase.gd")
 
 func _ready() -> void:
-	if not Demo.is_test_profile():
+	if not Profile.isolated():
 		get_tree().quit(1)
 		return
 	GameState._reset_runtime_state()
@@ -34,8 +35,9 @@ func _ready() -> void:
 		for i in 8:
 			await RenderingServer.frame_post_draw
 		await snap(choice+"_machines")
-	GameState._music_player.stop()
-	await get_tree().create_timer(0.35).timeout
+	scene.queue_free()
+	await get_tree().process_frame
+	await Profile.drain_audio(get_tree())
 	get_tree().quit()
 
 func snap(id: String) -> void:

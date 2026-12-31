@@ -1,9 +1,10 @@
 extends Node
+const Profile := preload("res://tests/test_profile.gd")
 ## El controlador sobrevive a los cambios de escena para probar la misma ruta que el móvil.
 var errors := 0
 
 func _ready() -> void:
-	if OS.get_environment("CIUDAD_TEST")!="1" or not OS.get_user_data_dir().begins_with("/tmp/"):
+	if not Profile.isolated():
 		get_tree().quit(2)
 		return
 	start.call_deferred()
@@ -76,6 +77,32 @@ func start() -> void:
 	check(main.player.carried_items.size()+line.input_items.size()>=1,"Transferencia al construir")
 	main.player.position = origin
 	await tree.create_timer(0.15).timeout
+	check(not line.can_take_output(), "Reservar la masa hasta tener horno")
+	check(GameState.tutorial_step == 0, "El tutorial espera la cosecha completa")
+	var retained: Array = main.player.carried_items.duplicate()
+	var prev_output: Array = line.output_items.duplicate()
+	var saved: Dictionary = main.Inventory.capture(main)
+	saved.player = ["masa"]
+	main.Inventory.restore(main, saved)
+	check(main.player.can_pick_up("maiz") and line.output_items.size() == prev_output.size()+1, "Recuperar masa sin horno")
+	saved.player = retained
+	main.Inventory.restore(main, saved)
+	GameState.add_money(450)
+	var center: Vector2 = main.camera.unproject_position(line.global_position + Vector3.UP)
+	touch(center, true)
+	await tree.process_frame
+	touch(center, false)
+	await tree.create_timer(0.36).timeout
+	var panel = main.hud._upgrade_panel
+	check(panel.visible, "Toque sobre máquina")
+	if panel.visible:
+		var first = panel._cards_box.get_child(0)
+		var button: Button = first.get_child(0).get_child(-1)
+		var price := GameState.get_machine_upgrade_price("mixer", panel._hot_index == 0)
+		await tap(button)
+		check(GameState.get_machine_level("mixer") == 1 and GameState.money == 460 - price, "Comprar nivel desde la máquina")
+		panel._close()
+	GameState.spend_money(GameState.money - 10)
 	main.player.add_item("maiz")
 	var items: Array = main.player.carried_items.duplicate()
 	await tap(main.hud.get_node("Mapa"))
@@ -93,8 +120,6 @@ func start() -> void:
 		await tap(counter_button)
 	check(GameState.is_pad_purchased("pad_counter") and GameState.money == 0,"Compra táctil desde el mapa")
 	tree.unload_current_scene()
-	SoundFX.stop_all()
-	GameState._music_player.stop()
-	await tree.create_timer(0.35).timeout
+	await Profile.drain_audio(get_tree())
 	print("VIAJE · FALLOS ",errors)
 	tree.quit(1 if errors else 0)

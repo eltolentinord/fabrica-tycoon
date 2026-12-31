@@ -1,9 +1,9 @@
 extends Node3D
+const ItemStack := preload("res://scripts/utils/item_stack.gd")
 ## Máquina genérica reutilizable configurable desde factory_config.json.
 ## Soporta recetas con varios ingredientes, cantidades de salida, colisión física,
 ## barra de vida, desgaste al trabajar, reparación y modelos .glb animados.
 
-signal tapped(machine_id: String)
 
 const TextureLoader := preload("res://scripts/utils/texture_loader.gd")
 
@@ -310,7 +310,7 @@ func _setup_visuals() -> void:
 
 
 	_setup_work_smoke()
-	_setup_tap_and_badge()
+	_setup_badge()
 	_add_machine_identity()
 
 
@@ -347,21 +347,12 @@ func _add_pad_badge(pad: MeshInstance3D, item_type: String, label_txt: String, o
 	pad.add_child(lbl)
 
 
-func _setup_tap_and_badge() -> void:
-	var tap_area := Area3D.new()
-	tap_area.input_ray_pickable = true
-	var tap_col := CollisionShape3D.new()
-	var tap_shape := BoxShape3D.new()
-	tap_shape.size = Vector3(1.9, 1.8, 1.9)
-	tap_col.shape = tap_shape
-	tap_col.position = Vector3(0.0, 0.9, 0.0)
-	tap_area.add_child(tap_col)
-	tap_area.input_event.connect(func(_cam: Node, event: InputEvent, _pos: Vector3, _norm: Vector3, _idx: int) -> void:
-		if _can_upgrade_self and not natural_zone and not is_source and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			tapped.emit(machine_id)
-	)
-	add_child(tap_area)
+func can_take_output() -> bool:
+	# El primer ingrediente no tiene destino hasta construir la segunda estación.
+	return machine_id != "mixer" or GameState.is_pad_purchased("pad_oven")
 
+
+func _setup_badge() -> void:
 	_upgrade_badge = Sprite3D.new()
 	_upgrade_badge.name = "UpgradeArrowBadge"
 	_upgrade_badge.texture = TextureLoader.from_file("res://assets/ui/upgrade_arrow_badge.png")
@@ -919,7 +910,7 @@ func _handle_player_transfers(delta: float) -> void:
 					_bounce_pad(input_pad)
 				break
 
-	if _player_in_output != null and output_type != "" and (infinite_source or output_items.size() > 0):
+	if _player_in_output != null and can_take_output() and output_type != "" and (infinite_source or output_items.size() > 0):
 		if _player_in_output.has_method("can_pick_up") and _player_in_output.can_pick_up(output_type):
 			var item_out: String = output_type if infinite_source else output_items.pop_back()
 			GameState.spawn_item_arc(
@@ -1325,31 +1316,7 @@ func _spawn_pop_text(txt: String, col: Color, world_pos: Vector3) -> void:
 
 
 func _rebuild_stack(container: Node3D, items: Array[String]) -> void:
-	var vis_count: int = mini(items.size(), 40)
-	while container.get_child_count() > vis_count:
-		var last := container.get_child(container.get_child_count() - 1)
-		container.remove_child(last)
-		last.queue_free()
-
-	for i in range(vis_count):
-		var item_type: String = items[i]
-		var existing: Node = container.get_child(i) if i < container.get_child_count() else null
-		var col: int = i % 2
-		var row: int = floori(float(i) / 2.0)
-		var pos := Vector3((col - 0.5) * 0.48, 0.08 + row * 0.15, 0.0)
-		if existing != null and str(existing.get_meta("item_type", "")) == item_type:
-			(existing as Node3D).position = pos
-			continue
-		var item_vis: Node3D = GameState.create_item_visual(item_type, Vector3(0.42, 0.14, 0.42), 0.45)
-		item_vis.set_meta("item_type", item_type)
-		item_vis.position = pos
-		if existing != null:
-			container.remove_child(existing)
-			existing.queue_free()
-			container.add_child(item_vis)
-			container.move_child(item_vis, i)
-		else:
-			container.add_child(item_vis)
+	ItemStack.tray(container, items, 40, 0.48)
 
 
 func _play_sfx(kind: String, pitch: float = 1.0, volume_db: float = -2.0) -> void:
@@ -1424,6 +1391,8 @@ func _on_output_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		_player_in_output = body
 		_transfer_timer = 0.0
+		if not can_take_output() and not output_items.is_empty():
+			_spawn_pop_text("Construye " + str(GameState.get_machine_config("oven").title), Color("ffcf55"), output_zone.global_position)
 
 
 func _on_output_exited(body: Node3D) -> void:

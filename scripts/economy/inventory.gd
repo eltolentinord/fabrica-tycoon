@@ -27,8 +27,6 @@ static func restore(shop: Node, state: Dictionary) -> void:
 			if int(tips[i]) > 0:
 				shop._dining_tables.finish_dining_with_tip(i, int(tips[i]))
 	shop.player.carried_items.assign(state.get("player",[]))
-	shop.player._rebuild_carry_stack(false)
-	GameState.set_carry_count(shop.player.carried_items.size())
 	if shop._drive_thru:
 		shop._drive_thru._pending_cash = int(state.get("drive_cash",0))
 		shop._drive_thru._rebuild_cash_stack()
@@ -40,12 +38,17 @@ static func restore(shop: Node, state: Dictionary) -> void:
 		helper._rebuild_stack()
 	for m in shop._machines:
 		var stored: Dictionary = state.get("line",{}).get(m.machine_id,{})
-		if stored.is_empty(): continue
 		m.input_items.assign(stored.get("input",[]))
 		m.output_items.assign(stored.get("output",[]))
+		# Recuperar una partida guardada con masa en las manos y sin horno.
+		if not m.can_take_output() and shop.player.has_item(m.output_type):
+			m.output_items.append_array(shop.player.carried_items)
+			shop.player.carried_items.clear()
 		m._rebuild_stack(m.input_stack,m.input_items)
 		m._rebuild_stack(m.output_stack,m.output_items)
 		m._progress_timer = clampf(float(stored.get("elapsed",0)),0,m.process_time)
 		m.health = clampf(float(stored.get("health",m.max_health)),0,m.max_health)
 		if m.health<=0: m._break_machine()
 		m._update_health_bar()
+	shop.player._rebuild_carry_stack(false)
+	GameState.set_carry_count(shop.player.carried_items.size())

@@ -373,6 +373,46 @@ func _process(delta: float) -> void:
 			_try_spawn_customer()
 
 
+var _tap_index := -1
+var _tap_origin := Vector2.ZERO
+
+
+# El ratón de escritorio también genera eventos táctiles. Resolver en la suelta
+# evita abrir una mejora al arrastrar el mando virtual por encima de la máquina.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenDrag and event.index == _tap_index:
+		if event.position.distance_to(_tap_origin) > 20:
+			_tap_index = -1
+		return
+	if not event is InputEventScreenTouch:
+		return
+	if event.pressed:
+		_tap_index = event.index
+		_tap_origin = event.position
+		return
+	if event.index != _tap_index:
+		return
+	_tap_index = -1
+	if event.canceled or event.position.distance_to(_tap_origin) > 20:
+		return
+	var nearest := ""
+	var radius := maxf(42, get_viewport().get_visible_rect().size.y / camera.size)
+	for machine in _machines:
+		if not machine._can_upgrade_self or machine.natural_zone or machine.is_source:
+			continue
+		var center := camera.unproject_position(machine.global_position + Vector3.UP)
+		var distance := center.distance_to(event.position)
+		if machine._upgrade_badge.visible:
+			var badge := camera.unproject_position(machine._upgrade_badge.global_position)
+			distance = minf(distance, badge.distance_to(event.position))
+		if distance < radius:
+			nearest = machine.machine_id
+			radius = distance
+	if not nearest.is_empty():
+		hud.open_machine_upgrade(nearest)
+		get_viewport().set_input_as_handled()
+
+
 func _update_guide_arrow() -> void:
 	if _guide_arrow == null or player == null:
 		return
@@ -399,7 +439,7 @@ func _find_guide_target() -> Variant:
 		if is_instance_valid(m) and m.is_broken:
 			return m.global_position
 
-	if GameState.current_branch_id=="donuts_1" and GameState.tutorial_step==0:
+	if _needs_first_harvest() and player.can_pick_up(GameState.get_harvest_item()):
 		var field: int = _plantation.get_nearest_ripe_plant_index(player.global_position)
 		if field >= 0: return _plantation.get_plant_position(field)
 	# Prioridades interactivas únicas por sucursal
@@ -413,9 +453,13 @@ func _find_guide_target() -> Variant:
 			if c_item != "" and c_item in player.carried_items:
 				return Vector3(-4.8, 0.0, -7.8)
 
+	if GameState.current_branch_id == "donuts_1" and GameState.tutorial_step == 2 and player.has_item("maiz"):
+		for machine in _machines:
+			if machine.machine_id == "mixer" and machine.can_accept("maiz"):
+				return machine.input_zone.global_position
 	if _active_pad != null and is_instance_valid(_active_pad):
 		var remaining: int = maxi(0, _active_pad._total_price - _active_pad._paid)
-		if GameState.money >= remaining or remaining <= 10:
+		if GameState.money >= remaining:
 			return _active_pad.global_position
 
 	if counter != null and counter.pending_cash > 0:
@@ -424,7 +468,7 @@ func _find_guide_target() -> Variant:
 	if not player.carried_items.is_empty():
 		var item_type: String = player.carried_items[player.carried_items.size() - 1]
 		for m in _machines:
-			if is_instance_valid(m) and m.needs_item(item_type):
+			if is_instance_valid(m) and m.can_accept(item_type) and (m.needs_item(item_type) or not GameState.is_sellable(item_type)):
 				return m.input_zone.global_position
 		if counter != null and GameState.is_sellable(item_type):
 			if counter.has_method("get_drop_zone_for"):
@@ -433,7 +477,7 @@ func _find_guide_target() -> Variant:
 
 	var best_m: Node3D = null
 	for m in _machines:
-		if is_instance_valid(m) and (m.infinite_source or not m.output_items.is_empty()):
+		if is_instance_valid(m) and m.can_take_output() and (m.infinite_source or not m.output_items.is_empty()):
 			best_m = m
 			if GameState.is_sellable(m.output_type):
 				break
@@ -614,6 +658,10 @@ func _set_tut(msg: String) -> void:
 	hud.set_tutorial_text(msg)
 
 
+func _needs_first_harvest() -> bool:
+	return GameState.current_branch_id == "donuts_1" and GameState.mission_index == 0 and not GameState.is_pad_purchased("pad_oven")
+
+
 func _update_tutorial() -> void:
 	if player == null:
 		return
@@ -637,18 +685,21 @@ func _update_tutorial() -> void:
 	if GameState.tutorial_step >= 6:
 		_set_tut("")
 		return
-	if GameState.tutorial_step == 0:
+	if _needs_first_harvest():
 		_set_tut("CAPÍTULO 1 · El primer ingrediente\nCruza el arco y recoge 8 mazorcas")
-		if "maiz" in player.carried_items or GameState.mission_index>0:
-			GameState.set_tutorial_step(1)
-	elif GameState.tutorial_step == 1:
+		return
+	if GameState.tutorial_step == 0:
+		GameState.set_tutorial_step(1)
+	if GameState.tutorial_step == 1:
 		_set_tut("CAPÍTULO 1 · A moler el maíz\nConstruye la trituradora ($25)")
 		if GameState.is_pad_purchased("pad_mixer"):
 			GameState.set_tutorial_step(2)
 	elif GameState.tutorial_step == 2:
 		_set_tut("CAPÍTULO 1 · Manos a la masa\nEntrega maíz a la trituradora")
-		if "masa" in player.carried_items or GameState.is_pad_purchased("pad_oven"):
-			GameState.set_tutorial_step(3)
+		for machine in _machines:
+			if machine.machine_id == "mixer" and (not machine.output_items.is_empty() or machine.input_items.size() >= 2):
+				GameState.set_tutorial_step(3)
+				break
 	elif GameState.tutorial_step == 3:
 		_set_tut("CAPÍTULO 2 · Abrimos las puertas\nAbre la tienda del barrio ($10)")
 		if GameState.is_pad_purchased("pad_counter"):
@@ -887,7 +938,7 @@ func _get_extra_table_pos(table_num: int) -> Vector3:
 	if GameState.current_branch_id == "donuts_2":
 		return Vector3(-8.0, 0.0, 5.0) if table_num == 3 else Vector3(-1.8, 0.0, 2.4)
 	if GameState.current_branch_id == "donuts_3":
-		return Vector3(-8.8, 0.0, 2.2) if table_num == 3 else Vector3(-5.95, 0.0, 2.2)
+		return Vector3(-10.35, 0.0, 2.1) if table_num == 3 else Vector3(-2.2, 0.0, 2.1)
 	return Vector3(-7.8, 0.0, 4.8) if table_num == 3 else Vector3(-1.0, 0.0, 3.6)
 
 
@@ -1213,7 +1264,6 @@ func _spawn_machine(machine_id: String, play_pop: bool) -> void:
 	machine.pending_data = m_data
 	add_child(machine)
 	machine.setup(machine_id, m_data, play_pop)
-	machine.tapped.connect(hud.open_machine_upgrade)
 	_machines.append(machine)
 	_nav_dirty = true
 

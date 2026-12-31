@@ -1,4 +1,5 @@
 extends Node3D
+const ItemStack := preload("res://scripts/utils/item_stack.gd")
 ## Ventanilla real de Drive-Thru estilo Pizza Ready!:
 ## Reutiliza gourmet_car.glb, recibe pedidos en lote (x3-x5) de cualquier producto vendible,
 ## deja una montaña independiente de billetes verdes con bono x1.6 y pitch ascendente.
@@ -340,17 +341,8 @@ func _collect_cash() -> void:
 func _rebuild_cash_stack() -> void:
 	if _cash_stack == null:
 		return
-	for ch in _cash_stack.get_children():
-		ch.queue_free()
-	if _pending_cash <= 0:
-		return
-	var bill_count: int = clampi(ceili(float(_pending_cash) / 14.0), 1, 24)
-	for i in range(bill_count):
-		var bill: Node3D = GameState.create_item_visual("cash_bill", Vector3(0.44, 0.10, 0.24), 0.45)
-		var col: int = i % 2
-		var row: int = floori(float(i) / 2.0)
-		bill.position = Vector3((float(col) - 0.5) * 0.50, 0.06 + float(row) * 0.095, 0.0)
-		_cash_stack.add_child(bill)
+	var count := clampi(ceili(float(_pending_cash) / 14.0), 0, 24)
+	ItemStack.bills(_cash_stack, count, 0.50)
 
 
 func _mat(col: Color, rough: float = 0.72, metal: float = 0.0) -> StandardMaterial3D:

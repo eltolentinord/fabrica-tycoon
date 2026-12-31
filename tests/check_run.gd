@@ -1,4 +1,5 @@
 extends Node
+const Profile := preload("res://tests/test_profile.gd")
 ## Ejecutar con CIUDAD_TEST=1 y XDG_DATA_HOME temporal.
 const Econ := preload("res://scripts/economy/branch_economy.gd")
 var failures := 0
@@ -9,7 +10,7 @@ func check(ok: bool, scenario: String) -> void:
 		push_error(scenario)
 
 func _ready() -> void:
-	if OS.get_environment("CIUDAD_TEST") != "1" or not OS.get_user_data_dir().begins_with("/tmp/"):
+	if not Profile.isolated():
 		print("Se necesita CIUDAD_TEST=1 y XDG_DATA_HOME dentro de /tmp")
 		get_tree().quit(2)
 		return
@@ -98,9 +99,7 @@ func _ready() -> void:
 	GameState.load_game()
 	check(GameState.current_branch_id == "donuts_1" and GameState.money == 531, "Saldo histórico")
 	check(GameState.is_pad_purchased("pad_mixer") and GameState.get_pad_paid("pad_counter") == 4, "Compras históricas")
-	SoundFX.stop_all()
-	GameState._music_player.stop()
-	await get_tree().create_timer(1.5).timeout
+	await Profile.drain_audio(get_tree())
 	print("FALLOS ",failures)
 	get_tree().quit(1 if failures else 0)
 
@@ -126,6 +125,9 @@ func exercise(bid: String) -> void:
 			for j in int(m.inputs[item]): check(m.add_input_item(item),"Entrada "+item)
 		m._handle_production(m.process_time+0.1)
 		check(m.output_items.has(m.output_type) and m.input_items.is_empty(),"Procesar "+m.machine_id)
+		var stack := m.output_stack.get_node_or_null(NodePath(m.output_type)) as MultiMeshInstance3D
+		check(stack != null and stack.visible and stack.multimesh.visible_instance_count == m.output_items.size(), "Unidades visibles "+m.output_type)
+		check(m.can_take_output(), "Línea abierta "+bid)
 		var old := GameState.get_machine_speed_mult(m.machine_id)
 		check(GameState.buy_machine_upgrade(m.machine_id,"speed"),"Comprar "+m.machine_id)
 		check(old<GameState.get_machine_speed_mult(m.machine_id),"Velocidad "+m.machine_id)
@@ -170,6 +172,10 @@ func exercise(bid: String) -> void:
 	for n in [3,4]:
 		var pad = main._spawned_worker_pads["pad_table_%d" % n]
 		check(pad.title_label.text == "MESA %d" % (base_tables + n - 2), "Número de mesa "+bid)
+		for machine in main._machines:
+			for zone in [machine, machine.input_zone, machine.output_zone]:
+				var diff: Vector3 = (zone.position if zone == machine else zone.global_position) - pad.position
+				check(maxf(absf(diff.x), absf(diff.z)) >= 1.8, "Espacio para mesa %d en %s junto a %s" % [n, bid, machine.machine_id])
 		GameState.spend_money(pad._total_price)
 		pad._complete_purchase()
 	check(main._dining_tables._tables.size() == base_tables + 2, "Dos ampliaciones "+bid)

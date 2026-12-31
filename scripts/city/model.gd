@@ -8,23 +8,42 @@ static var _templates := {}
 static var _material: StandardMaterial3D
 
 func _append(key: String, pos: Vector3, size: Vector3, tint: String, rot: Vector3) -> void:
-	var arrays: Array = _templates[key]
+	_append_arrays(_templates[key], Transform3D(Basis.from_euler(rot).scaled_local(size), pos), Color(tint))
+
+
+func _append_arrays(arrays: Array, transform: Transform3D, color: Color) -> void:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var base := _vertices.size()
-	var basis := Basis.from_euler(rot)
-	var color := Color(tint)
+	var normal_basis := transform.basis.inverse().transposed()
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-		color = color.lerp(color.srgb_to_linear(),0.59)
+		color = color.lerp(color.srgb_to_linear(), 0.59)
 	else:
 		color = color.srgb_to_linear()
 	for i in points.size():
-		_vertices.append(pos + basis * (points[i] * size))
-		_normals.append(basis * (normals[i] / size).normalized())
+		_vertices.append(transform * points[i])
+		_normals.append((normal_basis * normals[i]).normalized())
 		_colors.append(color)
-	for index in indices:
-		_indices.append(base + index)
+	if arrays[Mesh.ARRAY_INDEX] == null:
+		for i in points.size():
+			_indices.append(base + i)
+	else:
+		for index in arrays[Mesh.ARRAY_INDEX]:
+			_indices.append(base + index)
+
+
+## Solo para piezas rígidas con colores lisos. Conserva el pivote del conjunto.
+func add_solid_parts(node: Node3D, parent_transform := Transform3D.IDENTITY) -> void:
+	var local := parent_transform * node.transform
+	if node is MeshInstance3D and node.mesh:
+		for i in node.mesh.get_surface_count():
+			var material := node.get_active_material(i) as StandardMaterial3D
+			if material:
+				_append_arrays(node.mesh.surface_get_arrays(i), local, material.albedo_color)
+	for child in node.get_children():
+		if child is Node3D and child.visible:
+			add_solid_parts(child, local)
+
 
 func box(p: Vector3, size: Vector3, color: String, rot := Vector3.ZERO) -> void:
 	if not _templates.has("box"):
@@ -62,7 +81,7 @@ func ring(p: Vector3, radius: float, width: float, color: String, rot := Vector3
 		_templates[key] = t.get_mesh_arrays()
 	_append(key, p, Vector3.ONE * radius, color, rot)
 
-func build(parent: Node3D, label: String, pos := Vector3.ZERO) -> MeshInstance3D:
+func to_mesh() -> ArrayMesh:
 	if not _material:
 		_material = StandardMaterial3D.new()
 		_material.vertex_color_use_as_albedo = true
@@ -77,9 +96,13 @@ func build(parent: Node3D, label: String, pos := Vector3.ZERO) -> MeshInstance3D
 	data[Mesh.ARRAY_INDEX] = _indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	mesh.surface_set_material(0, _material)
+	return mesh
+
+
+func build(parent: Node3D, label: String, pos := Vector3.ZERO) -> MeshInstance3D:
 	var obj := MeshInstance3D.new()
-	obj.mesh = mesh
-	obj.material_override = _material
+	obj.mesh = to_mesh()
 	obj.name = label
 	obj.position = pos
 	parent.add_child(obj)

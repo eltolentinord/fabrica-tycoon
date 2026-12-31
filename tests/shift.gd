@@ -1,10 +1,10 @@
 extends Node
+const Profile := preload("res://tests/test_profile.gd")
 ## Turnos sin inventario inicial ni intervención del jugador.
-const Demo := preload("res://tests/showcase.gd")
 const Economy := preload("res://scripts/economy/branch_economy.gd")
 
 func _ready() -> void:
-	if not Demo.is_test_profile():
+	if not Profile.isolated():
 		get_tree().quit(2)
 		return
 	Engine.physics_ticks_per_second = 30
@@ -14,9 +14,7 @@ func _ready() -> void:
 		if not ok:
 			errors += 1
 			push_error("El equipo no llegó a vender en " + branch)
-	GameState._music_player.stop()
-	SoundFX.stop_all()
-	await get_tree().create_timer(0.8).timeout
+	await Profile.drain_audio(get_tree())
 	print("TURNOS · FALLOS ", errors)
 	get_tree().quit(1 if errors else 0)
 

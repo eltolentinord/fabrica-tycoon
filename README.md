@@ -1,97 +1,55 @@
-# La Donutería — Documentación del Proyecto
+# Ciudad Donut
 
-## 1. ¿Qué es la app?
-**La Donutería: Renacer del Barrio** es un juego móvil vertical (`720x1280`, orientación portrait) desarrollado en **Godot 4.7.2** (GDScript tipado, renderer `mobile`) con estética **3D low-poly** y cámara ortográfica isométrica. La historia sigue la reconstrucción de una pequeña tienda: el jugador recupera la producción, abre el mostrador y devuelve clientes al barrio.
+Tycoon 3D en español para pantalla vertical. Gestiona tres locales desde el barrio, recorre sus áreas de trabajo y reinvierte las ventas en equipo, mesas y procesos de producción.
 
-El jugador controla a un operario mediante un **joystick virtual táctil** para recolectar harina, procesarla en máquinas, vender masa y donas en el mostrador a clientes que hacen fila, recoger el dinero físico y reinvertirlo en nuevas máquinas, mejoras, empleados y cintas automáticas. La masa se puede vender para financiar el horno y evitar un bloqueo al inicio de la partida.
+[![Barrio de Ciudad Donut](docs/capturas/ciudad.png)](docs/capturas/ciudad.png)
 
----
+[Primera partida](docs/capturas/inicio.png) · [Tienda](docs/capturas/tienda.png) · [La Donutería](docs/capturas/donuteria.png) · [Heladería Pop](docs/capturas/heladeria.png) · [Chocolatería Real](docs/capturas/chocolateria.png) · [Zona de producción](docs/capturas/prensa.png)
 
-## 2. Mecánicas implementadas
+## Abrir y jugar
 
-- **Personaje y control táctil**: Joystick virtual en la mitad inferior izquierda ([virtual_joystick.gd](scripts/ui/virtual_joystick.gd)) adaptado automáticamente a los ejes isométricos de la cámara ([player.gd](scripts/player.gd)). El personaje apila los productos en su espalda con rebote y tiene colisión física contra máquinas, mostrador y vallas.
-- **Casillas de compra (`BuyPad`)**: Áreas en el suelo ([buy_pad.gd](scripts/buy_pad.gd)) que descuentan dinero progresivamente mientras el jugador está encima, guardan el pago parcial si se queda sin dinero y desaparecen con animación al llegar a `$0` (con vibración háptica, monedas voladoras y sonido).
-- **Elección de tipo de máquina**: Las casillas de tipo `"choice"` abren un selector táctil en el HUD para elegir entre variantes (ej. *Cortadora Turbo*, *Prensa Robusta*, *Forja Directa*).
-- **Máquinas configurables, desgaste y reparación**: Todas las máquinas comparten [machine.tscn](scenes/machine.tscn) y [machine.gd](scripts/machine.gd). Tienen barra de progreso 3D, barra de vida 3D, desgaste al producir y estado de avería (`¡REPARAR! $X`) reparable al acercarse.
-- **Mostrador y clientes con pooling**: El mostrador ([counter.gd](scripts/counter.gd)) recibe productos y acumula billetes físicos en el suelo. Los clientes ([customer.gd](scripts/customer.gd)) usan un pool reutilizable de hasta `30` instancias y caminan por waypoints hacia la cola.
-- **Automatización (Ayudante vs. Puente automático)**:
-  - **Ayudante** ([helper.gd](scripts/helper.gd)): NPC más económico (`$1,150`) que camina lento llevando pocos objetos.
-  - **Puente / Cinta automática** ([conveyor_bridge.gd](scripts/conveyor_bridge.gd)): Cuesta el triple (`$3,450`), rodea las máquinas con rutas ortogonales (sin atravesarlas) y mueve paquetes continuamente con animación de franjas.
-- **Flecha guía 3D, guardado y modo offline**:
-  - Flecha 3D que apunta al objetivo prioritario (máquina rota, casilla comprable, billetes por cobrar, entrega o recogida).
-  - Guardado automático en `user://save.json` ([game_state.gd](scripts/autoload/game_state.gd)) con soporte de ciclo de vida Android (`NOTIFICATION_APPLICATION_PAUSED` / `RESUMED`) y pantalla de ganancias offline (máx. 2 horas).
-  - Botón **Reiniciar** en el HUD para empezar desde cero en cualquier momento.
-- **Campaña de bienvenida**: seis objetivos narrativos guían la primera producción, la apertura de la tienda y la primera venta de donas. Los cambios de objetivo entran con una animación breve.
-- **Movimiento con respuesta visual**: el personaje reproduce animaciones de locomoción y suma un balanceo sutil al caminar, con inclinación al cargar productos.
+El proyecto se ha probado con Godot 4.7 estable para Linux, GDScript y el renderizador Mobile. Importa `project.godot` en Godot y pulsa F5. También puedes arrancar desde la raíz del proyecto con estos comandos si tienes el ejecutable en el PATH.
 
----
-
-## 3. Progresión narrativa
-
-La introducción se divide en tres capítulos: reunir el primer ingrediente y construir la mezcladora; abrir la tienda y financiar el horno con ventas de masa; hornear y entregar la primera dona. La configuración de productos, clientes, máquinas y precios vive en `data/factory_config.json`.
-
-## 4. Estructura del proyecto
-
-```text
-fabrica_tycoon/
-├── project.godot                  # Configuración 720x1280, móvil, autoload GameState
-├── data/
-│   └── factory_config.json        # Datos: items, máquinas, variantes, precios y progresión
-├── scenes/
-│   ├── main.tscn                  # Escena principal (cámara, luz, suelo, valla, pools)
-│   ├── player.tscn                # Personaje cápsula y punto de carga
-│   ├── buy_pad.tscn               # Casilla de compra
-│   ├── machine.tscn               # Máquina genérica (entrada, salida, vida, reparación)
-│   ├── counter.tscn               # Mostrador y zona de cobro físico
-│   ├── customer.tscn              # Cliente reutilizable (pooling)
-│   ├── helper.tscn                # Ayudante automático (NPC)
-│   └── ui/
-│       └── virtual_joystick.tscn  # Joystick virtual táctil
-└── scripts/
-    ├── autoload/game_state.gd     # Estado global, señales, guardado JSON y offline
-    ├── ui/
-    │   ├── hud.gd                 # HUD (dinero, carga, selector de máquina, popup offline)
-    │   └── virtual_joystick.gd    # Lógica táctil del joystick
-    ├── utils/sound_fx.gd          # Generador procedural de sonidos placeholder
-    ├── main.gd                    # Orquestador de la escena, vallas, clientes y flecha guía
-    ├── player.gd                  # Movimiento isométrico y pila en espalda
-    ├── buy_pad.gd                 # Pago progresivo y desbloqueo
-    ├── machine.gd                 # Producción, desgaste y reparación
-    ├── counter.gd                 # Stock de venta y billetes en suelo
-    ├── customer.gd                # Estados de fila y compra
-    ├── helper.gd                  # IA simple de transporte
-    └── conveyor_bridge.gd         # Rutas ortogonales y animación de cinta/paquetes
+```sh
+godot --headless --import
+godot --path .
 ```
 
----
+1. Toca el edificio o la tarjeta de **La Donutería**. Arrastra el joystick para moverte. En ordenador también sirven WASD, las flechas y el ratón.
+2. Cruza el arco hacia el maizal y recoge ocho mazorcas. La misión entrega $250. Con tu saldo inicial de $35 ya puedes construir la trituradora por $25 y abrir el mostrador por $10. Quédate en cada casilla para pagar. Si te apartas, conservas lo aportado.
+3. Acerca el maíz a la trituradora. La masa espera en la bandeja hasta que tengas el horno de $120. Transporta la masa hasta el horno y las donas al mostrador. Recoge los billetes en la zona **Cobrar** y limpia las mesas para llevarte las propinas.
+4. Toca una máquina para abrir sus mejoras. Usa el botón de zoom para alternar entre seguimiento cercano y vista amplia. **Mapa** te devuelve al barrio.
+5. Desde el mapa, cambia de sucursal en **Tienda**, **Ayudantes** o **Mejoras**. En **Metas** puedes reclamar premios por ventas. **Más** da acceso al resumen del negocio y a los ajustes de gráficos, música y efectos.
 
-## 5. Cómo se trabaja en el proyecto
+## Estructura del proyecto
 
-1. **Balanceo y progresión sin tocar código**:
-   - Edita [data/factory_config.json](data/factory_config.json) para cambiar precios, tiempos de proceso, desgaste, colores, posiciones o añadir nuevas máquinas y casillas.
-2. **Ejecutar y depurar el juego**:
-   - **Desde terminal**:
-     ```bash
-     godot --path /home/cesardev/Downloads/juego/fabrica_tycoon
-     ```
-   - **Desde el Editor de Godot**: abre `project.godot` y presiona `F5`.
-   - **Desde el asistente**: pide *"ejecuta el proyecto"* para lanzarlo vía MCP y revisar errores en consola.
-3. **Reiniciar datos guardados**:
-   - Usa el botón **Reiniciar** arriba a la izquierda en el juego, o elimina `~/.local/share/godot/app_userdata/Fabrica Tycoon/save.json`.
+| Área | Archivos principales | Responsabilidad |
+| --- | --- | --- |
+| Barrio | [city_map.gd](scripts/city_map.gd), [city](scripts/city) | Cámara, selección de edificios, calles, tráfico, peatones y fachadas |
+| Dirección del local | [main.gd](scripts/main.gd), [world](scripts/world) | Construcción, cultivos, mesas, coches, caja y montaje de cada turno |
+| Producción | [machine.gd](scripts/machine.gd), [product_models.gd](scripts/world/product_models.gd), [item_stack.gd](scripts/utils/item_stack.gd) | Recetas, lotes, averías, piezas animadas y visualización del inventario |
+| Personajes | [player.gd](scripts/player.gd), [helper.gd](scripts/helper.gd), [customer.gd](scripts/customer.gd), [counter.gd](scripts/counter.gd) | Control, reparto, cola, entrega y cobro |
+| Economía y estado | [branch_economy.gd](scripts/economy/branch_economy.gd), [inventory.gd](scripts/economy/inventory.gd), [game_state.gd](scripts/autoload/game_state.gd) | Cálculo de ingresos, inventario por local, compras, guardado y preferencias |
+| Interfaz | [ui](scripts/ui) | Paneles, indicadores, recompensas, joystick y transición de carga |
+| Configuración | [Donas](data/factory_config.json), [Helados](data/branches/heladeria_2.json), [Chocolate](data/branches/chocolateria_3.json) | Precios, recetas, pedidos, misiones y casillas |
 
----
+### Partidas
 
-## 6. Herramientas y MCPs configurados
+Se mantiene el nombre interno `La Donutería: Renacer del Barrio` para conservar la ubicación de `user://save.json`. El formato v3 admite los campos anteriores de la primera tienda. Al guardar, el juego escribe un archivo temporal y lo renombra después de comprobar la escritura. Si el JSON es ilegible o la versión es posterior, bloquea la escritura para proteger el original.
 
-Los servidores MCP están configurados en `~/.gemini/config/mcp_config.json`:
+El dinero es común. Cada local conserva sus compras, aportaciones parciales, mejoras, misiones, metas, existencias, productos en manos del equipo, progreso y desgaste de las máquinas, caja y propinas pendientes. Se reconstruyen la posición de los actores y la cola al volver. Antes de probar una migración con una partida real, conviene guardar una copia.
 
-| Herramienta / MCP | Qué hace | Cómo se usa |
-| :--- | :--- | :--- |
-| **Godot Engine** (`4.7.2`) | Motor del juego y exportación Android | `/home/cesardev/.local/bin/godot` |
-| **Godot MCP** (`@coding-solo/godot-mcp`) | Permite al agente crear escenas, agregar nodos, ejecutar el juego y leer la consola de errores | Activo automáticamente al iniciar sesión |
-| **Blender** (`5.3.0` Flatpak) | Modelado 3D low-poly para reemplazar mallas placeholder por `.glb` | Configurado con backend `OPENGL` (evita pantalla negra en Intel HD 5500) |
-| **Blender MCP** (`mcp-for-blender`) | Permite al agente crear y modificar modelos 3D directamente en Blender | En Blender: presionar `N` → pestaña **MCP** → activar servidor (puerto `9876`) |
-| **Kaggle MCP** | Acceso a datasets y recursos de Kaggle | Configurado vía endpoint remoto en `mcp_config.json` |
+## Verificación y empaquetado
 
-> **Nota:** Cada vez que se agrega un nuevo servidor a `mcp_config.json` (como Blender MCP), es necesario recargar los servidores MCP desde **Additional Options (...) > MCP Servers** o abrir una nueva conversación para que sus herramientas queden activas.
+En Linux, el ejecutable de Godot se selecciona con la variable `GODOT`. El script de pruebas crea un perfil temporal en `/tmp` y muestra su ruta para consultar los registros de cada escena.
 
+```sh
+GODOT=godot bash tests/run.sh
+mkdir -p export
+godot --headless --export-pack Android export/CiudadDonut.pck
+godot --main-pack export/CiudadDonut.pck
+```
+
+El PCK se abre con Godot 4.7. El [perfil Android](export_presets.cfg) incluye los tres JSON que el juego lee en ejecución y excluye pruebas, capturas y referencias de arte. Para obtener una aplicación Android instalable se necesitan las plantillas de exportación, JDK, SDK, un identificador de aplicación definitivo y la firma correspondiente.
+
+Consulta el [informe de reconstrucción y pruebas](docs/INFORME.md) para conocer los criterios de diseño, las mediciones y las validaciones pendientes.

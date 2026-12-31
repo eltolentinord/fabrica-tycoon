@@ -286,7 +286,8 @@ func _play_anim(anim_name: String, blend: float = ANIM_BLEND, force: bool = fals
 
 func _on_animation_finished(anim_name: String) -> void:
 	if state == State.HAPPY and "happy" in anim_name:
-		_start_leaving()
+		# La decisión de comer o salir pertenece al siguiente paso de física.
+		_happy_timer = 0.0
 
 
 ## --- Rango y uniforme -----------------------------------------------------

@@ -1,4 +1,5 @@
 extends Node3D
+const ItemStack := preload("res://scripts/utils/item_stack.gd")
 ## Mostrador de venta y casilla física de cobro.
 ## Recibe productos del jugador, los vende a los clientes y acumula billetes en el suelo.
 
@@ -633,45 +634,12 @@ func _rebuild_product_stack() -> void:
 
 
 func _sync_tray_stack(container: Node3D, items: Array[String]) -> void:
-	var vis_count: int = mini(items.size(), 24)
-	while container.get_child_count() > vis_count:
-		var last := container.get_child(container.get_child_count() - 1)
-		container.remove_child(last)
-		last.queue_free()
-
-	for i in range(vis_count):
-		var item_type: String = items[i]
-		var existing: Node = container.get_child(i) if i < container.get_child_count() else null
-		var col: int = i % 2
-		var row: int = floori(float(i) / 2.0)
-		var pos := Vector3((float(col) - 0.5) * 0.52, 0.08 + float(row) * 0.15, 0.0)
-		if existing != null and str(existing.get_meta("item_type", "")) == item_type:
-			(existing as Node3D).position = pos
-			continue
-		var item_vis: Node3D = GameState.create_item_visual(item_type, Vector3(0.42, 0.14, 0.42))
-		item_vis.set_meta("item_type", item_type)
-		item_vis.position = pos
-		if existing != null:
-			container.remove_child(existing)
-			existing.queue_free()
-			container.add_child(item_vis)
-			container.move_child(item_vis, i)
-		else:
-			container.add_child(item_vis)
+	ItemStack.tray(container, items, 24, 0.52)
 
 
 func _rebuild_cash_stack() -> void:
-	var bill_count := clampi(ceili(float(pending_cash) / 8.0),0,16)
-	while cash_stack.get_child_count()>bill_count:
-		var last := cash_stack.get_child(-1)
-		cash_stack.remove_child(last)
-		last.queue_free()
-	for i in range(cash_stack.get_child_count(),bill_count):
-		var bill: Node3D = GameState.create_item_visual("cash_bill", Vector3(0.44, 0.10, 0.24), 0.45)
-		var col: int = i % 2
-		var row: int = floori(float(i) / 2.0)
-		bill.position = Vector3((float(col) - 0.5) * 0.52, 0.06 + float(row) * 0.095, 0.0)
-		cash_stack.add_child(bill)
+	var count := clampi(ceili(float(pending_cash) / 8.0), 0, 16)
+	ItemStack.bills(cash_stack, count, 0.52)
 
 
 func _play_sfx(kind: String, pitch: float = 1.0, volume_db: float = -2.0) -> void:

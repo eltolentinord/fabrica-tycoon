@@ -1,16 +1,14 @@
 extends Node
+const Profile := preload("res://tests/test_profile.gd")
 ## Local en funcionamiento para inspeccionar la línea sin tocar una partida real.
 var branch_id := "donuts_1"
 
 func _ready() -> void:
-	if not is_test_profile():
+	if not Profile.isolated():
 		get_tree().quit(2)
 		return
 	var shop := make_shop(self, branch_id)
 	shop.switch_zoom()
-
-static func is_test_profile() -> bool:
-	return OS.get_environment("CIUDAD_TEST") == "1" and OS.get_user_data_dir().begins_with("/tmp/")
 
 static func make_shop(parent: Node, branch: String) -> Node:
 	GameState._reset_runtime_state()

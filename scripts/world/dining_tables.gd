@@ -124,6 +124,7 @@ func _spawn_bakery_bistro_table(c: Vector3) -> Node3D:
 	_box_part(grp, Vector3(0.40, 0.06, 0.40), Vector3(0.95, 0.44, 0.0), wood_dark)
 	_box_part(grp, Vector3(0.06, 0.44, 0.40), Vector3(1.12, 0.66, 0.0), wood_dark)
 	_cyl_part(grp, 0.04, 0.04, 0.44, Vector3(0.95, 0.22, 0.0), iron, 8)
+	preload("res://scripts/utils/static_batch.gd").merge(grp, true)
 	_add_table_collider(grp)
 	return grp
 
@@ -169,6 +170,7 @@ func _spawn_terrace_umbrella_table(c: Vector3) -> Node3D:
 	var top := MeshInstance3D.new(); var tcm := CylinderMesh.new(); tcm.top_radius = 0.56; tcm.bottom_radius = 0.56; tcm.height = 0.09; tcm.material = pink; top.mesh = tcm; top.position = Vector3(0.0, 0.72, 0.0); grp.add_child(top)
 	var umb := MeshInstance3D.new(); var ucm := CylinderMesh.new(); ucm.top_radius = 0.06; ucm.bottom_radius = 1.18; ucm.height = 0.44; ucm.radial_segments = 10; ucm.material = pink; umb.mesh = ucm; umb.position = Vector3(0.0, 2.05, 0.0); grp.add_child(umb)
 	var seat := MeshInstance3D.new(); var scm := BoxMesh.new(); scm.size = Vector3(0.42, 0.40, 0.42); scm.material = white; seat.mesh = scm; seat.position = Vector3(0.95, 0.20, 0.0); grp.add_child(seat)
+	preload("res://scripts/utils/static_batch.gd").merge(grp, true)
 	_add_table_collider(grp)
 	return grp
 
@@ -214,7 +216,10 @@ func _spawn_royal_table(c: Vector3) -> Node3D:
 	_cyl_part(grp, 0.045, 0.065, 0.10, Vector3(-0.22, 0.84, -0.14), gold, 10)
 	_cyl_part(grp, 0.025, 0.025, 0.08, Vector3(-0.22, 0.92, -0.14), cream, 8)
 	var fl := MeshInstance3D.new()
-	var fs := SphereMesh.new(); fs.radius = 0.04; fs.height = 0.09; fs.material = flame
+	var fs := SphereMesh.new()
+	fs.rings = 4
+	fs.radial_segments = 8
+	fs.radius = 0.04; fs.height = 0.09; fs.material = flame
 	fl.mesh = fs; fl.position = Vector3(-0.22, 0.99, -0.14); grp.add_child(fl)
 
 	# Silla real esculpida (4 patas doradas, cojín azul marino y respaldo curvo con remate dorado)
@@ -230,6 +235,8 @@ func _spawn_royal_table(c: Vector3) -> Node3D:
 		_cyl_part(chair, 0.028, 0.028, 0.48, Vector3(0.19, 0.68, bz), gold, 8)
 	_box_part(chair, Vector3(0.07, 0.34, 0.38), Vector3(0.19, 0.72, 0.0), navy)
 	_cyl_part(chair, 0.036, 0.036, 0.44, Vector3(0.19, 0.92, 0.0), gold, 10).rotation.x = PI * 0.5
+	preload("res://scripts/utils/static_batch.gd").merge(chair, true)
+	preload("res://scripts/utils/static_batch.gd").merge(grp, true)
 	_add_table_collider(grp)
 	return grp
 

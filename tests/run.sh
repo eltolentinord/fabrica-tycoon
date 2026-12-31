@@ -21,3 +21,5 @@ run_test() {
 run_test journey --max-fps 60
 run_test check_run --resolution 360x800 --fixed-fps 60
 run_test shift --fixed-fps 30
+
+run_test rush --fixed-fps 30

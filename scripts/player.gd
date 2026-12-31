@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const ItemStack := preload("res://scripts/utils/item_stack.gd")
 ## Personaje principal controlado por joystick virtual táctil o teclado (WASD/flechas).
 ## Carga player.glb con su armature y reproduce las animaciones exportadas desde Blender:
 ## idle, walk, run, idle_carry, walk_carry, pickup, drop...
@@ -28,7 +29,6 @@ var _current_anim: String = ""
 var _one_shot: String = ""
 var _one_shot_timer: float = 0.0
 var _money_anchor: Node3D = null
-var _money_visuals: Array[Node3D] = []
 var _basket_node: Node3D = null
 var _basket_items_anchor: Node3D = null
 var _front_basket: Node3D = null
@@ -693,15 +693,5 @@ func _rebuild_carry_stack(bounce_top: bool) -> void:
 func _rebuild_money_stack() -> void:
 	if _money_anchor == null:
 		return
-	for vis in _money_visuals:
-		if is_instance_valid(vis):
-			vis.queue_free()
-	_money_visuals.clear()
-	if GameState.money <= 0:
-		return
-	var bill_count: int = clampi(ceili(float(GameState.money) / 25.0), 1, 12)
-	for i in range(bill_count):
-		var bill: Node3D = GameState.create_item_visual("cash_bill", Vector3(0.42, 0.10, 0.24), 0.45)
-		bill.position = Vector3(0.0, float(i) * 0.11, 0.0)
-		_money_anchor.add_child(bill)
-		_money_visuals.append(bill)
+	var count := clampi(ceili(float(GameState.money) / 25.0), 0, 12)
+	ItemStack.bills(_money_anchor, count, 0.0, 0.11)
