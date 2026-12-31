@@ -95,6 +95,7 @@ var _player_ref: Node3D = null
 
 
 func _ready() -> void:
+	preload("res://scripts/world/shop_art.gd").shadow(self)
 	collision_layer = 1
 	collision_mask = 1
 	wall_min_slide_angle = 0.0
@@ -141,36 +142,32 @@ func _setup_visuals() -> void:
 		body_mesh.mesh = cap
 		body_mesh.position = Vector3(0.0, 0.6, 0.0)
 
-	var bg_box := BoxMesh.new()
-	bg_box.size = Vector3(0.75, 0.48, 0.08)
+	# Bocadillo orientado a la cámara, con el producto centrado en la tarjeta.
+	var card := preload("res://scripts/city/model.gd").new()
+	card.soft(Vector3.ZERO,Vector3(0.844,0.064,0.631),0.221,"ffffff",Vector3(PI/2,0,0))
 	_bubble_bg_mat = StandardMaterial3D.new()
-	_bubble_bg_mat.albedo_color = Color(0.84, 0.76, 0.64)
+	_bubble_bg_mat.albedo_color = Color("fff8d9")
 	_bubble_bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bg_box.material = _bubble_bg_mat
-	bubble_bg.mesh = bg_box
-	bubble_bg.position = Vector3(0.0, 1.82, 0.0)
-
-	var frame := MeshInstance3D.new()
-	var frame_box := BoxMesh.new()
-	frame_box.size = Vector3(0.83, 0.56, 0.05)
-	var frame_mat := StandardMaterial3D.new()
-	frame_mat.albedo_color = Color(0.90, 0.48, 0.56)
-	frame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	frame_box.material = frame_mat
-	frame.mesh = frame_box
-	frame.position = Vector3(0.0, 0.0, -0.02)
-	bubble_bg.add_child(frame)
-
+	bubble_bg.mesh = card.to_mesh()
+	bubble_bg.material_override = _bubble_bg_mat
+	bubble_bg.position = Vector3(0.0, 1.97, 0.0)
+	bubble_bg.rotation_degrees = Vector3(-40,45,0)
+	bubble_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var border := preload("res://scripts/city/model.gd").new()
+	border.soft(Vector3(0,0,-0.039),Vector3(0.903,0.062,0.706),0.232,"52283e",Vector3(PI/2,0,0))
+	border.box(Vector3(0,-0.334,-0.03),Vector3(0.222,0.222,0.043),"52283e",Vector3(0,0,PI*0.25))
+	border.build(bubble_bg,"Borde").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bubble_icon.mesh = null
-	bubble_icon.position = Vector3(0.0, 0.0, 0.08)
+	bubble_icon.position = Vector3(0.0,-0.066,0.172)
 
 	_name_label = Label3D.new()
 	_name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_name_label.font_size = 44
+	_name_label.font = BrandStyle.font_black()
+	_name_label.font_size = 50
 	_name_label.outline_size = 13
 	_name_label.modulate = Color(1.0, 0.94, 0.45)
 	_name_label.outline_modulate = Color(0.20, 0.10, 0.14)
-	_name_label.position = Vector3(0.0, 2.30, 0.0)
+	_name_label.position = Vector3(0.245, 2.46, -0.232)
 	_name_label.text = ""
 	_name_label.visible = false
 	add_child(_name_label)
@@ -461,7 +458,7 @@ func activate(spawn_pos: Vector3, counter_ref: Node3D, slot_idx: int, leave_pos:
 	carried_item_mesh.visible = false
 	for child in carried_item_mesh.get_children():
 		child.queue_free()
-	_bubble_bg_mat.albedo_color = Color(0.84, 0.76, 0.64)
+	_bubble_bg_mat.albedo_color = Color(1.0, 0.97, 0.87)
 	_current_anim = ""
 	_apply_rank_visuals()
 	_update_request_visual()
@@ -499,8 +496,8 @@ func _update_request_visual() -> void:
 	var item_type: String = requests[0]
 	for ch in bubble_icon.get_children():
 		ch.queue_free()
-	var icon_vis: Node3D = GameState.create_item_visual(item_type, Vector3(0.34, 0.14, 0.34), 0.4)
-	icon_vis.rotation_degrees = Vector3(45.0, 0.0, 0.0)
+	var icon_vis: Node3D = GameState.create_item_visual(item_type, Vector3(0.48, 0.14, 0.48), 0.4)
+	icon_vis.rotation_degrees = Vector3(39.0, 0.0, 0.0)
 	bubble_icon.add_child(icon_vis)
 	if _name_label != null:
 		var qty: int = requests.size()
@@ -673,7 +670,7 @@ func _reset_wait_pose() -> void:
 	body_mesh.rotation.z = 0.0
 	body_mesh.scale = Vector3.ONE
 	carried_item_mesh.position.y = 0.70
-	bubble_bg.position.y = 1.82
+	bubble_bg.position.y = 1.97
 	bubble_bg.scale = Vector3.ONE
 
 
@@ -700,7 +697,7 @@ func _update_waiting_animation(delta: float) -> void:
 		body_mesh.position.y = 0.0
 		body_mesh.rotation.z = 0.0
 		body_mesh.scale = Vector3.ONE
-		bubble_bg.position.y = 1.82
+		bubble_bg.position.y = 1.97
 		return
 
 	if _front_timer < 10.0:
@@ -709,7 +706,7 @@ func _update_waiting_animation(delta: float) -> void:
 		body_mesh.position.y = absf(sin(t * 7.0)) * 0.08
 		body_mesh.rotation.z = sin(t * 5.2) * 0.065
 		body_mesh.scale = Vector3.ONE
-		bubble_bg.position.y = 1.82 + absf(sin(t * 4.6)) * 0.07
+		bubble_bg.position.y = 1.97 + absf(sin(t * 4.6)) * 0.07
 		return
 
 	# Muy impaciente (>= 10 s): saltitos rápidos, sacudida lateral, squash & stretch y aviso periódico.
@@ -719,7 +716,7 @@ func _update_waiting_animation(delta: float) -> void:
 	body_mesh.rotation.z = sin(t2 * 10.5) * 0.12
 	var sq: float = (0.5 - bounce) * 0.08
 	body_mesh.scale = Vector3(1.0 + sq, 1.0 - sq, 1.0 + sq)
-	bubble_bg.position.y = 1.82 + bounce * 0.12
+	bubble_bg.position.y = 1.97 + bounce * 0.12
 	var pulse: float = 1.0 + absf(sin(t2 * 6.0)) * 0.14
 	bubble_bg.scale = Vector3(pulse, pulse, 1.0)
 	_impatient_popup_cd -= delta
@@ -751,7 +748,7 @@ func _update_patience_visual() -> void:
 		return
 	var ratio: float = clampf(_patience_left / maxf(0.01, patience), 0.0, 1.0)
 	if ratio > 0.5:
-		_bubble_bg_mat.albedo_color = Color(0.84, 0.76, 0.64)
+		_bubble_bg_mat.albedo_color = Color(1.0, 0.97, 0.87)
 	elif ratio > 0.25:
 		_bubble_bg_mat.albedo_color = Color(0.86, 0.72, 0.44)
 	else:

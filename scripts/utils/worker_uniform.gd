@@ -168,3 +168,34 @@ static func inject_missing_rest_tracks(model_root: Node, anim_player: AnimationP
 				tgt_anim.scale_track_insert_key(new_ti, 0.0, sc)
 				tgt_anim.scale_track_insert_key(new_ti, end_t, sc)
 
+
+
+## Se monta sobre el hueso del modelo, sin modificar el GLB compartido.
+static func dress_chef(model: Node3D, rig: Skeleton3D) -> void:
+	var ribbon: String = {"donuts_1":"e32c55","donuts_2":"0994bb","donuts_3":"ac1940"}[GameState.current_branch_id]
+	var swatches := {
+		"JacketOrange":"fff5d6","JacketOrangeDark":"e1c6a8","JacketGrey":ribbon,
+		"InnerGrey":ribbon,"PantsGrey":"333051","PatchKhaki":"51385c",
+		"GloveTaupe":"fff1c8","BeanieBlue":"fff9e9","BeanieCuff":ribbon,
+		"BackpackTan":ribbon,"BackpackStrap":"532c41"
+	}
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		if not mesh.mesh: continue
+		for surface in mesh.mesh.get_surface_count():
+			var mat: Material = mesh.mesh.surface_get_material(surface)
+			if mat and swatches.has(mat.resource_name):
+				mesh.set_surface_override_material(surface,_get_shared_mat(Color(swatches[mat.resource_name])))
+	if rig.find_bone("head") < 0: return
+	var pin := BoneAttachment3D.new()
+	pin.name = "Gorro"
+	rig.add_child(pin)
+	pin.bone_name = "head"
+	var hat := preload("res://scripts/city/model.gd").new()
+	hat.tube(Vector3(0,0.376,0),0.245,0.204,"fff5d9",1.11)
+	hat.tube(Vector3(0,0.34,0),0.264,0.078,ribbon,1.028)
+	for i in 5:
+		var phase := i * TAU / 5
+		hat.ball(Vector3(cos(phase)*0.165,0.537,sin(phase)*0.165),Vector3(0.426,0.389,0.436),"fffdf4")
+	hat.ball(Vector3(0,0.624,0),Vector3(0.451,0.309,0.431),"ffffff")
+	hat.ball(Vector3(0,0.341,0.271),Vector3(0.107,0.107,0.024),"ffcb3a")
+	hat.build(pin,"Toque")

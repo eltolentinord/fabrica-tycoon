@@ -57,7 +57,7 @@ var _producing: bool = false
 var _reconstructing: bool = false
 var _anim_player: AnimationPlayer = null
 var _anim_state: String = ""
-var _output_preview: Node3D = null
+var _art := preload("res://scripts/world/shop_art.gd").new()
 var _work_smoke: CPUParticles3D = null
 var _upgrade_badge: Sprite3D = null
 var _upgrade_badge_cooldown: float = 0.0
@@ -159,6 +159,8 @@ func _setup_visuals() -> void:
 
 	var model := _instantiate_model()
 	if model != null:
+		_art.station(self,str(pending_data.get("model","")))
+		model.position.y = 0.413 if _art.royal else (0.205 if _art.ice else 0.067)
 		body_mesh.add_child(model)
 		_has_model = true
 		_collect_meshes(model, _model_meshes)
@@ -194,50 +196,6 @@ func _setup_visuals() -> void:
 	repair_col.shape = rep_shape
 	repair_col.position = Vector3(0.0, 0.7, 0.0)
 
-	var pad_tex: Texture2D = TextureLoader.from_file("res://assets/textures/tex_concrete.png")
-	var rim_mat := StandardMaterial3D.new()
-	rim_mat.albedo_color = Color(0.90, 0.88, 0.84)
-	rim_mat.roughness = 0.88
-	rim_mat.metallic_specular = 0.08
-
-	var in_pad_mesh := BoxMesh.new()
-	in_pad_mesh.size = Vector3(1.22, 0.06, 1.22)
-	var in_mat := StandardMaterial3D.new()
-	in_mat.albedo_color = Color(0.26, 0.72, 0.96)
-	if pad_tex != null:
-		in_mat.albedo_texture = pad_tex
-	in_mat.roughness = 0.88
-	in_mat.metallic_specular = 0.08
-	in_pad_mesh.material = in_mat
-	input_pad.mesh = in_pad_mesh
-	input_pad.position = Vector3(0.0, 0.120, 0.0)
-	var in_rim := MeshInstance3D.new()
-	var in_rim_box := BoxMesh.new()
-	in_rim_box.size = Vector3(1.32, 0.04, 1.32)
-	in_rim_box.material = rim_mat
-	in_rim.mesh = in_rim_box
-	in_rim.position = Vector3(0.0, -0.01, 0.0)
-	input_pad.add_child(in_rim)
-
-	var out_pad_mesh := BoxMesh.new()
-	out_pad_mesh.size = Vector3(1.22, 0.06, 1.22)
-	var out_mat := StandardMaterial3D.new()
-	out_mat.albedo_color = Color(0.22, 0.80, 0.44)
-	if pad_tex != null:
-		out_mat.albedo_texture = pad_tex
-	out_mat.roughness = 0.88
-	out_mat.metallic_specular = 0.08
-	out_pad_mesh.material = out_mat
-	output_pad.mesh = out_pad_mesh
-	output_pad.position = Vector3(0.0, 0.120, 0.0)
-	var out_rim := MeshInstance3D.new()
-	var out_rim_box := BoxMesh.new()
-	out_rim_box.size = Vector3(1.32, 0.04, 1.32)
-	out_rim_box.material = rim_mat
-	out_rim.mesh = out_rim_box
-	out_rim.position = Vector3(0.0, -0.01, 0.0)
-	output_pad.add_child(out_rim)
-
 	var in_off := Vector3(-1.42, 0.0, 0.0)
 	var out_off := Vector3(0.0, 0.0, 1.45)
 	var in_arr: Array = pending_data.get("input_offset", [])
@@ -248,8 +206,8 @@ func _setup_visuals() -> void:
 		out_off = Vector3(float(out_arr[0]), float(out_arr[1]), float(out_arr[2]))
 	input_zone.position = in_off
 	output_zone.position = out_off
-	input_stack.position = in_off + Vector3(0.0, 0.08, 0.0)
-	output_stack.position = out_off + Vector3(0.0, 0.08, 0.0)
+	input_stack.position = in_off + Vector3(0.0, 0.129, 0.0)
+	output_stack.position = out_off + Vector3(0.0, 0.129, 0.0)
 
 	# Barra de progreso 3D
 	var bg_box := BoxMesh.new()
@@ -258,7 +216,8 @@ func _setup_visuals() -> void:
 	bg_mat.albedo_color = Color(0.15, 0.18, 0.22)
 	bg_box.material = bg_mat
 	progress_bg.mesh = bg_box
-	progress_bg.position = Vector3(0.0, 1.92, 0.0)
+	progress_bg.position = Vector3(0.0, 2.974, 0.0)
+	progress_bg.rotation_degrees = Vector3(-40,45,0)
 	progress_bg.scale = Vector3(0.78, 0.58, 0.58)
 
 	var fill_box := BoxMesh.new()
@@ -279,7 +238,8 @@ func _setup_visuals() -> void:
 	h_bg_mat.albedo_color = Color(0.12, 0.12, 0.15)
 	h_bg_box.material = h_bg_mat
 	health_bg.mesh = h_bg_box
-	health_bg.position = Vector3(0.0, 2.08, 0.0)
+	health_bg.position = Vector3(0.0, 3.158, 0.0)
+	health_bg.rotation_degrees = Vector3(-40,45,0)
 	health_bg.scale = Vector3(0.78, 0.55, 0.55)
 
 	var h_fill_box := BoxMesh.new()
@@ -289,11 +249,11 @@ func _setup_visuals() -> void:
 	h_fill_box.material = h_fill_mat
 	health_fill.mesh = h_fill_box
 
-	title_label.position = Vector3(0.0, 3.28, 0.0)
+	title_label.position = Vector3(0.0, 3.4, 0.0)
 	title_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	title_label.no_depth_test = false
 	title_label.font_size = 30
-	title_label.pixel_size = 0.0048
+	title_label.pixel_size = 0.0089
 	title_label.outline_size = 11
 	title_label.modulate = Color(1.0, 0.98, 0.92)
 	title_label.outline_modulate = Color(0.10, 0.14, 0.22)
@@ -315,36 +275,10 @@ func _setup_visuals() -> void:
 
 
 func _decorate_pad_icons() -> void:
-	# Icono 3D profesional + etiqueta corta en los pads de entrada y salida de cada máquina
 	if input_type != "" and not is_source:
-		var in_qty: int = int(inputs.get(input_type, 1))
-		var in_short: String = GameState.get_item_name(input_type).replace("Dona ", "").to_upper()
-		_add_pad_badge(input_pad, input_type, ("×%d" % in_qty) if in_qty > 1 else in_short, Color(0.10, 0.24, 0.42))
+		_art.service_tray(input_pad,input_type,true)
 	if output_type != "":
-		var out_short: String = GameState.get_item_name(output_type).replace("Dona ", "").to_upper()
-		_add_pad_badge(output_pad, output_type, out_short, Color(0.08, 0.28, 0.14))
-
-
-func _add_pad_badge(pad: MeshInstance3D, item_type: String, label_txt: String, outline_col: Color) -> void:
-	if pad == null or item_type == "":
-		return
-	var ic: Node3D = GameState.create_item_visual(item_type, Vector3(0.38, 0.16, 0.38), 0.55)
-	ic.name = "PadIcon_" + item_type
-	ic.position = Vector3(-0.18, 0.085, -0.18)
-	ic.rotation_degrees = Vector3(22.0, 45.0, 0.0)
-	pad.add_child(ic)
-
-	var lbl := Label3D.new()
-	lbl.name = "PadBadgeLabel"
-	lbl.text = label_txt
-	lbl.rotation_degrees = Vector3(-90.0, 45.0, 0.0)
-	lbl.position = Vector3(0.22, 0.055, 0.22)
-	lbl.font_size = 26
-	lbl.pixel_size = 0.0066
-	lbl.outline_size = 11
-	lbl.modulate = Color(1.0, 1.0, 1.0)
-	lbl.outline_modulate = outline_col
-	pad.add_child(lbl)
+		_art.service_tray(output_pad,output_type,false)
 
 
 func can_take_output() -> bool:
@@ -437,8 +371,8 @@ func _add_identity_mesh(mesh: Mesh, pos: Vector3, tint: Color, texture_file: Str
 
 func _setup_work_smoke() -> void:
 	_work_smoke = CPUParticles3D.new()
-	_work_smoke.amount = 8
-	_work_smoke.lifetime = 0.85
+	_work_smoke.amount = 5
+	_work_smoke.lifetime = 0.62
 	_work_smoke.emitting = false
 	_work_smoke.direction = Vector3(0.0, 1.0, 0.0)
 	_work_smoke.spread = 22.0
@@ -446,8 +380,8 @@ func _setup_work_smoke() -> void:
 	_work_smoke.initial_velocity_max = 1.6
 	_work_smoke.gravity = Vector3(0.0, 0.25, 0.0)
 	var puff := SphereMesh.new()
-	puff.radius = 0.11
-	puff.height = 0.22
+	puff.radius = 0.086
+	puff.height = 0.172
 	puff.radial_segments = 6
 	puff.rings = 3
 	var mat := StandardMaterial3D.new()
@@ -455,18 +389,15 @@ func _setup_work_smoke() -> void:
 	mat.roughness = 0.9
 	puff.material = mat
 	_work_smoke.mesh = puff
-	_work_smoke.position = Vector3(0.0, 1.55, 0.0)
+	_work_smoke.position = Vector3(-0.516,2.305,-0.438) if pending_data.get("model")=="oven" and not _art.ice else Vector3(-0.28,2.11,-0.38)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1,0.98,0.94,0.58)
+	_work_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_work_smoke)
 
 
 func _apply_config() -> void:
-	var short: String = _short_title(machine_title)
-	var out_name: String = GameState.get_item_name(output_type) if output_type != "" else ""
-	if inputs.is_empty():
-		title_label.text = "%s\n→ %s" % [short, out_name]
-	else:
-		var in_name: String = GameState.get_item_name(input_type)
-		title_label.text = "%s\n%s → %s" % [short, in_name, out_name]
+	title_label.text = machine_title
 	_set_body_color(body_color)
 	var has_input: bool = not inputs.is_empty()
 	input_zone.visible = has_input
@@ -477,24 +408,10 @@ func _apply_config() -> void:
 	_max_upgrade_level = int(pending_data.get("max_level", 5))
 	if pending_data.has("input_world_pos"):
 		input_zone.global_position = pending_data["input_world_pos"]
-		input_stack.global_position = pending_data["input_world_pos"] + Vector3(0.0, 0.08, 0.0)
+		input_stack.global_position = pending_data["input_world_pos"] + Vector3(0.0, 0.129, 0.0)
 	if pending_data.has("output_world_pos"):
 		output_zone.global_position = pending_data["output_world_pos"]
-		output_stack.global_position = pending_data["output_world_pos"] + Vector3(0.0, 0.08, 0.0)
-
-	if _output_preview != null and is_instance_valid(_output_preview):
-		_output_preview.queue_free()
-		_output_preview = null
-	if output_type != "":
-		_output_preview = GameState.create_item_visual(output_type, Vector3(0.55, 0.24, 0.55), 0.35)
-		_output_preview.position = Vector3(0.0, 2.48, 0.0)
-		_output_preview.scale = Vector3(0.86, 0.86, 0.86)
-		add_child(_output_preview)
-
-
-func _short_title(full_title: String) -> String:
-	return full_title
-
+		output_stack.global_position = pending_data["output_world_pos"] + Vector3(0.0, 0.129, 0.0)
 
 func _set_body_color(col: Color) -> void:
 	if _has_model:
@@ -519,6 +436,9 @@ func _model_path() -> String:
 
 
 func _instantiate_model() -> Node3D:
+	var id := str(pending_data.get("model",""))
+	if GameState.current_branch_id == "donuts_1" and id in ["corn_grinder","oven","glazer","decorator"]:
+		return preload("res://scripts/world/bakery_line.gd").new().create(id)
 	if GameState.current_branch_id == "donuts_2" and pending_data.get("model","") in ["oven","decorator","glazer"]:
 		return preload("res://scripts/world/cold_line.gd").create(str(pending_data.model))
 	return GameState.model(_model_path())
@@ -771,10 +691,6 @@ func _play_pop_in() -> void:
 func _process(delta: float) -> void:
 	_update_beacon(delta)
 
-	if _output_preview != null and is_instance_valid(_output_preview):
-		_output_preview.visible = _producing or not output_items.is_empty()
-		_output_preview.rotate_y(delta * 1.6)
-		_output_preview.position.y = 2.48 + sin(_blink_t * 2.8) * 0.05
 	if _crown_node != null and is_instance_valid(_crown_node):
 		_crown_node.rotate_y(delta * 1.6)
 	if _drone_node != null and is_instance_valid(_drone_node):
@@ -989,6 +905,7 @@ func _handle_production(delta: float) -> void:
 	_progress_timer += delta
 	var ratio: float = clampf(_progress_timer / effective_time, 0.02, 1.0)
 	progress_fill.scale = Vector3(ratio, 1.0, 1.0)
+	progress_fill.position.x = (ratio-1)*0.66
 
 	if _progress_timer >= effective_time:
 		_progress_timer = 0.0
@@ -1317,6 +1234,10 @@ func _spawn_pop_text(txt: String, col: Color, world_pos: Vector3) -> void:
 
 func _rebuild_stack(container: Node3D, items: Array[String]) -> void:
 	ItemStack.tray(container, items, 40, 0.48)
+	var pad := input_pad if container == input_stack else output_pad
+	var sample := pad.get_node_or_null("Muestra") as Node3D
+	if sample:
+		sample.visible = items.is_empty()
 
 
 func _play_sfx(kind: String, pitch: float = 1.0, volume_db: float = -2.0) -> void:

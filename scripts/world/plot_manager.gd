@@ -29,8 +29,12 @@ var _mat_cache: Dictionary = {}
 var _mesh_cache: Dictionary = {}
 
 
+var _interior := preload("res://scripts/world/shop_interior.gd").new()
+
+
 func _ready() -> void:
 	_load_local()
+	_interior.assemble(self)
 	_apply_initial_state()
 
 
@@ -397,31 +401,7 @@ func _add_wall_segment(
 
 
 func _build_bakery_details(parent: Node3D) -> void:
-	var wood_dark := _finish_material(Color(0.46, 0.32, 0.22), "tex_wood.png")
-	var wood_light := _finish_material(Color(0.80, 0.65, 0.46), "tex_wood.png")
-	var cocoa_mat := _finish_material(Color(0.32, 0.20, 0.16), "tex_wood.png")
-	var btheme: String = GameState.get_branch_theme()
-	var mat_col := Color(0.86, 0.48, 0.58)
-	var carpet_col := Color(0.48, 0.76, 0.68)
-	var dining_out := Color(0.18, 0.34, 0.30)
-	if btheme == "strawberry":
-		mat_col = Color(0.68, 0.44, 0.94)
-		carpet_col = Color(0.96, 0.62, 0.76)
-		dining_out = Color(0.48, 0.12, 0.28)
-	elif btheme == "cacao":
-		mat_col = Color(0.18, 0.38, 0.84)
-		carpet_col = Color(0.94, 0.88, 0.78)
-		dining_out = Color(0.46, 0.08, 0.14)
-	var pink_soft := _finish_material(mat_col, "tex_pink_wall.png")
-	var mint_soft := _finish_material(carpet_col, "tex_cream_tile.png" if btheme == "cacao" else "tex_mint_tile.png")
-	var cream_soft := _finish_material(Color(0.88, 0.82, 0.72), "tex_cream_wall.png")
-	var iron_mat := _finish_material(Color(0.26, 0.26, 0.28), "tex_steel.png")
-	var flower_colors := [Color(0.92, 0.46, 0.58), Color(0.95, 0.78, 0.32), Color(0.72, 0.54, 0.88)]
-
-	# Tapete de bienvenida centrado frente al mostrador (lado calle)
-	_finish_box(parent, Vector3(2.8, 0.025, 0.9), Vector3(5.6, 0.013, 6.72), cocoa_mat)
-	_finish_box(parent, Vector3(2.45, 0.03, 0.66), Vector3(5.6, 0.016, 6.72), pink_soft)
-
+	var btheme := GameState.get_branch_theme()
 	# Árboles decorativos ordenados y simétricos (sin duplicar ni tapar la calle o parqueo)
 	var tree_trunk := _finish_material(Color(0.50, 0.34, 0.22), "tex_wood.png")
 	var tree_leaf_a := _finish_material(Color(0.36, 0.70, 0.32), "tex_grass_soft.png")
@@ -438,113 +418,15 @@ func _build_bakery_details(parent: Node3D) -> void:
 		_finish_sphere(parent, 1.02, tp + Vector3(0.0, 1.92, 0.0), tree_leaf_a if ti % 2 == 0 else tree_leaf_b)
 		_finish_sphere(parent, 0.68, tp + Vector3(0.38, 2.34, -0.20), tree_leaf_b)
 
-	var dining_pos := Vector3(-4.9, 0.105, 2.0)
-	var raw_tc: Array = GameState.get_branch_meta().get("table_centers", [])
-	if raw_tc.size() >= 2:
-		var t0: Array = raw_tc[0]
-		var t1: Array = raw_tc[1]
-		dining_pos = Vector3((float(t0[0]) + float(t1[0])) * 0.5, 0.105, (float(t0[2]) + float(t1[2])) * 0.5)
-
-	# Suelo distintivo por sucursal (Heladería: Pabellón costero curvo; Chocolatería: mármol azul/oro + alfombra roja).
 	if btheme == "strawberry":
 		_build_heladeria_pavilion(parent)
-	elif btheme == "cacao":
-		var cream_m := _finish_material(Color(0.95, 0.91, 0.82), "tex_cream_tile.png")
-		var navy_m := _finish_material(Color(0.16, 0.26, 0.50), "tex_concrete.png")
-		for ix in range(8):
-			for iz in range(5):
-				var tm := cream_m if (ix + iz) % 2 == 0 else navy_m
-				_finish_box(parent, Vector3(2.75, 0.014, 2.75), Vector3(-9.6 + float(ix) * 2.75, 0.080, -5.5 + float(iz) * 2.75), tm)
-		# Alfombra real carmesí más esbelta con ribete dorado (deja respirar el salón).
-		var carpet_red := _finish_material(Color(0.70, 0.12, 0.22), "")
-		var gold_trim := _finish_material(Color(0.96, 0.78, 0.22), "")
-		_finish_box(parent, Vector3(2.8, 0.012, 10.6), Vector3(0.0, 0.089, -1.6), gold_trim)
-		_finish_box(parent, Vector3(2.35, 0.012, 10.3), Vector3(0.0, 0.093, -1.6), carpet_red)
-		# Columnas doradas en el fondo norte (sin tocar el mostrador ni los pasillos).
-		for cx in [-2.3, 1.9]:
-			_finish_cylinder(parent, 0.24, 2.25, Vector3(cx, 1.12, -6.9), gold_trim)
-
-	# Alfombra pastel interior del área de comedor (centrada y simétrica con las 2 mesas)
-	if btheme == "strawberry":
-		# Terraza semicircular costera pastel con dos sombrillas rayadas
-		var deck_w := _finish_material(Color(0.98, 0.82, 0.66), "tex_wood.png")
-		var berry_rim := _finish_material(Color(0.98, 0.48, 0.70), "")
-		_finish_cylinder(parent, 3.65, 0.022, dining_pos + Vector3(0.0, 0.002, 0.0), berry_rim)
-		_finish_cylinder(parent, 3.38, 0.026, dining_pos + Vector3(0.0, 0.004, 0.0), deck_w)
-	else:
-		var rug_outer_mat: Material = _finish_material(Color(0.56, 0.10, 0.18), "tex_cream_tile.png") if btheme == "cacao" else cream_soft
-		_finish_box(parent, Vector3(6.8, 0.018, 2.85), dining_pos, rug_outer_mat)
-		_finish_box(parent, Vector3(6.4, 0.020, 2.45), dining_pos + Vector3(0.0, 0.004, 0.0), mint_soft)
-
-	var dining_lbl := Label3D.new()
-	dining_lbl.text = str(GameState.get_branch_meta().get("dining_label", "COMEDOR"))
-	dining_lbl.font = BrandStyle.font_black()
-	dining_lbl.rotation_degrees = Vector3(-90.0, 45.0, 0.0)
-	dining_lbl.position = Vector3(dining_pos.x, 0.132, dining_pos.z + 1.08)
-	dining_lbl.font_size = 34
-	dining_lbl.pixel_size = 0.0075
-	dining_lbl.outline_size = 10
-	dining_lbl.modulate = Color(1.0, 1.0, 1.0)
-	dining_lbl.outline_modulate = dining_out
-	parent.add_child(dining_lbl)
-
-	# Jardineras con flores apoyadas directamente sobre el murete Sur-Oeste (sin flotar)
-	var bush_mat := _finish_material(Color(0.26, 0.52, 0.32), "tex_grass_soft.png")
-	var wall_flower_mats: Array[StandardMaterial3D] = []
-	for fc2 in flower_colors:
-		var fm2 := StandardMaterial3D.new()
-		fm2.albedo_color = fc2
-		fm2.roughness = 0.85
-		wall_flower_mats.append(fm2)
-	for box_x in [-8.6, -5.1, -1.6]:
-		_finish_box(parent, Vector3(1.5, 0.24, 0.38), Vector3(box_x, 0.60, 7.02), wood_dark)
-		for f_idx in range(4):
-			var fx: float = box_x - 0.48 + float(f_idx) * 0.32
-			_finish_sphere(parent, 0.13, Vector3(fx, 0.77, 7.02), bush_mat)
-			_finish_sphere(parent, 0.06, Vector3(fx, 0.88, 7.04), wall_flower_mats[f_idx % wall_flower_mats.size()])
-
-	# 2 Mesas bistró interiores simétricas + sacos de harina (EXCLUSIVO de La Donutería).
-	if btheme == "donut":
-		var table_donut_mat := StandardMaterial3D.new()
-		table_donut_mat.albedo_color = Color(0.92, 0.46, 0.62)
-		table_donut_mat.roughness = 0.72
-		for table_x in [-6.7, -3.1]:
-			var tz: float = 2.0
-			_finish_cylinder(parent, 0.07, 0.72, Vector3(table_x, 0.36, tz), iron_mat)
-			_finish_cylinder(parent, 0.28, 0.05, Vector3(table_x, 0.03, tz), iron_mat)
-			_finish_cylinder(parent, 0.62, 0.07, Vector3(table_x, 0.74, tz), wood_light)
-			_finish_cylinder(parent, 0.16, 0.03, Vector3(table_x + 0.08, 0.79, tz - 0.05), cream_soft)
-			_finish_cylinder(parent, 0.09, 0.045, Vector3(table_x + 0.08, 0.825, tz - 0.05), table_donut_mat)
-			var t_body := StaticBody3D.new()
-			t_body.position = Vector3(table_x, 0.5, tz)
-			var t_col := CollisionShape3D.new()
-			var t_shape := CylinderShape3D.new()
-			t_shape.radius = 0.56
-			t_shape.height = 1.0
-			t_col.shape = t_shape
-			t_body.add_child(t_col)
-			parent.add_child(t_body)
-			for side in [-0.82, 0.82]:
-				_finish_box(parent, Vector3(0.40, 0.06, 0.40), Vector3(table_x + side, 0.44, tz), wood_dark)
-				_finish_box(parent, Vector3(0.06, 0.44, 0.40), Vector3(table_x + side + (0.17 if side > 0 else -0.17), 0.66, tz), wood_dark)
-				_finish_cylinder(parent, 0.038, 0.44, Vector3(table_x + side, 0.22, tz), iron_mat)
-
-		# Sacos de harina decorativos bien dentro de la esquina noroeste (sin tocar la pared)
-		var sack_mat := _finish_material(Color(0.86, 0.80, 0.68), "tex_cream_wall.png")
-		for s_idx in range(3):
-			var sack := _finish_sphere(parent, 0.28, Vector3(-10.25 + float(s_idx) * 0.42, 0.25, -6.28), sack_mat)
-			sack.scale = Vector3(1.0, 0.85, 1.15)
-
-	# Bordillo y paso peatonal construidos en _build_outer_ground_extension().
 
 
 func _build_heladeria_pavilion(parent: Node3D) -> void:
 	# Arquitectura distintiva de Heladería Pop: pabellón costero redondeado con cúpulas helado,
 	# mosaico diagonal menta/vainilla, medallón circular fresa, paletas arco y barandilla de paseo.
-	var mint_tile := _finish_material(Color(0.58, 0.92, 0.86), "tex_mint_tile.png")
 	var van_tile := _finish_material(Color(1.0, 0.97, 0.91), "tex_cream_tile.png")
 	var pink_m := _finish_material(Color(0.98, 0.42, 0.66), "")
-	var lav_m := _finish_material(Color(0.72, 0.54, 0.96), "")
 	var sky_m := _finish_material(Color(0.38, 0.84, 0.98), "")
 	var white_m := _finish_material(Color(1.0, 0.98, 0.96), "")
 	var board_m := _finish_material(Color(0.94, 0.78, 0.58), "tex_wood.png")
@@ -556,41 +438,6 @@ func _build_heladeria_pavilion(parent: Node3D) -> void:
 	for cpos in [Vector3(-11.0, 0.008, -7.0), Vector3(11.0, 0.008, -7.0), Vector3(-11.0, 0.008, 7.0), Vector3(11.0, 0.008, 7.0)]:
 		_finish_cylinder(parent, 2.65, 0.11, cpos, board_m)
 		_finish_cylinder(parent, 2.35, 0.12, cpos, pink_m)
-	# Base principal menta/vainilla + medallón central circular de fresa
-	for ix in range(8):
-		for iz in range(5):
-			var tm := mint_tile if (ix + iz) % 2 == 0 else van_tile
-			_finish_box(parent, Vector3(2.75, 0.014, 2.75), Vector3(-9.6 + float(ix) * 2.75, 0.080, -5.5 + float(iz) * 2.75), tm)
-	_finish_cylinder(parent, 2.65, 0.014, Vector3(0.4, 0.081, -0.4), pink_m)
-	_finish_cylinder(parent, 2.22, 0.014, Vector3(0.4, 0.083, -0.4), van_tile)
-	_finish_cylinder(parent, 1.45, 0.014, Vector3(0.4, 0.085, -0.4), sky_m)
-
-	# 2. Tres torres-cúpula de helado (izquierda, centro, derecha) en el fondo curvo
-	var dome_specs := [
-		[Vector3(-10.8, 0.0, -7.0), pink_m, lav_m],
-		[Vector3(0.0, 0.0, -7.2), sky_m, pink_m],
-		[Vector3(10.8, 0.0, -7.0), lav_m, sky_m],
-	]
-	for ds in dome_specs:
-		var dp: Vector3 = ds[0]
-		_finish_cylinder(parent, 1.25, 2.25, dp + Vector3(0.0, 1.12, 0.0), white_m)
-		_finish_cylinder(parent, 1.38, 0.18, dp + Vector3(0.0, 2.26, 0.0), ds[2])
-		var scoop1 := _finish_sphere(parent, 1.15, dp + Vector3(0.0, 2.65, 0.0), ds[1])
-		scoop1.scale = Vector3(1.0, 0.85, 1.0)
-		_finish_sphere(parent, 0.62, dp + Vector3(0.0, 3.45, 0.0), van_tile)
-		_finish_sphere(parent, 0.22, dp + Vector3(0.0, 4.02, 0.0), cherry_m)
-
-	# 3. Toldo festoneado ondulado a lo largo de la pared norte (sin proyectar sombras pesadas)
-	for bi in range(11):
-		var bx: float = -9.6 + float(bi) * 1.92
-		var col_b: Material = pink_m if bi % 2 == 0 else (white_m if bi % 4 == 1 else lav_m)
-		var awn := _finish_box(parent, Vector3(1.88, 0.18, 1.55), Vector3(bx, 2.48, -6.45), col_b)
-		awn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var scallop := _finish_cylinder(parent, 0.56, 0.22, Vector3(bx, 2.42, -5.68), col_b)
-		scallop.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-		scallop.scale = Vector3(1.5, 1.0, 0.48)
-		scallop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
 	# 4. Barandilla costera abierta (reemplaza muretes cuadrados Sur-Oeste y Este, optimizada sin sombras!)
 	for rx in range(-10, 0):
 		var bal1 := _finish_cylinder(parent, 0.08, 0.64, Vector3(float(rx) + 0.4, 0.32, 7.02), white_m)
@@ -784,7 +631,7 @@ func _apply_initial_state() -> void:
 	_set_vis(_ground_bu, false)
 	_set_vis(_facade_ab, false)
 	_set_vis(_facade_bu, false)
-	_set_vis(_interior_ab, true)
+	_set_vis(_interior_ab, false)
 	_set_vis(_interior_bu, false)
 	_set_vis(_queue_ab, false)
 	_set_vis(_queue_bu, false)
@@ -872,16 +719,7 @@ func _reveal_store_opening(_animate: bool) -> void:
 func _reveal_renovation(animate: bool) -> void:
 	_set_vis(_ground_ab, false)
 	_set_vis(_ground_bu, true)
-	_set_vis(_interior_ab, false)
-	_set_vis(_interior_bu, true)
-	_set_vis(_outdoor_ab, false)
-	_set_vis(_outdoor_bu, false)
-	if animate:
-		for grp in [_interior_bu]:
-			if grp != null:
-				grp.position.y = -0.35
-				var tw := create_tween()
-				tw.tween_property(grp, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_interior.renovate(animate)
 
 
 func _open_door_group(door_node: Node3D, animate: bool) -> void:
@@ -929,7 +767,10 @@ func _load_choco_palace() -> void:
 		add_child(palace)
 		for mi in palace.find_children("*", "MeshInstance3D", true, false):
 			var mn := str(mi.name)
-			if mn.begins_with("Tile_") or mn.begins_with("Carpet") or mn.begins_with("ApseFloor") or mn.begins_with("ApseBorder") or mn.begins_with("PalaceFoundation") or mn.begins_with("PalaceSidewalk") or mn.begins_with("BridgeDeck") or mn.begins_with("BridgeRamp"):
+			if mn.begins_with("Tile_"):
+				mi.visible = false
+				continue
+			if mn.begins_with("Carpet") or mn.begins_with("ApseFloor") or mn.begins_with("ApseBorder") or mn.begins_with("PalaceFoundation") or mn.begins_with("PalaceSidewalk") or mn.begins_with("BridgeDeck") or mn.begins_with("BridgeRamp"):
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var ext := Node3D.new(); ext.name = "ChocoEstateGround"; add_child(ext)
@@ -946,18 +787,6 @@ func _load_choco_palace() -> void:
 	_finish_box(ext, Vector3(11.4, 0.05, 3.6), Vector3(-6.0, 0.032, 12.2), lot)
 	for lx in [-10.5, -7.5, -4.5, -1.5]:
 		_finish_box(ext, Vector3(0.14, 0.016, 2.35), Vector3(lx, 0.062, 12.0), stripe)
-
-	# Alfombra crema champán con ribete burdeos para las 3 mesas bistró del Salón Real
-	var burg := _finish_material(Color(0.56, 0.10, 0.18), "tex_cream_tile.png")
-	var champ := _finish_material(Color(0.95, 0.90, 0.80), "tex_cream_tile.png")
-	var dpos := Vector3(-5.2, 0.085, 5.6)
-	_finish_box(ext, Vector3(9.4, 0.016, 2.9), dpos, burg)
-	_finish_box(ext, Vector3(9.0, 0.020, 2.5), dpos + Vector3(0.0, 0.004, 0.0), champ)
-	var dlbl := Label3D.new(); dlbl.font = BrandStyle.font_black(); dlbl.text = "SALÓN REAL"
-	dlbl.rotation_degrees = Vector3(-90.0, 45.0, 0.0); dlbl.position = Vector3(-5.2, 0.115, 6.68)
-	dlbl.font_size = 32; dlbl.pixel_size = 0.0070; dlbl.outline_size = 10
-	dlbl.modulate = Color.WHITE; dlbl.outline_modulate = Color(0.46, 0.08, 0.14)
-	ext.add_child(dlbl)
 
 	# Colisiones limpias del Palacio (sella por completo el ábside norte, paredes y río;
 	# deja abierto el puente oeste Z:-3.85..-0.15 para ir a la arboleda de cacao).

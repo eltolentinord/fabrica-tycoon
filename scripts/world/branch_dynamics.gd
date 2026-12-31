@@ -131,26 +131,35 @@ func _build_ice_station() -> void:
 	_ice_node.position = _ice_pad_pos
 	add_child(_ice_node)
 
-	var ring := _cyl(_ice_node, 1.38, 0.08, Vector3(0.0, 0.04, 0.0), _mat(Color(0.28, 0.80, 0.98), 0.45, true))
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_cyl(_ice_node, 0.72, 0.52, Vector3(0.0, 0.28, 0.0), _mat(Color(0.88, 0.96, 1.0), 0.50))
-	_cyl(_ice_node, 0.58, 0.14, Vector3(0.0, 0.58, 0.0), _mat(Color(0.22, 0.72, 0.96), 0.35))
-
+	var base := preload("res://scripts/city/model.gd").new()
+	base.tube(Vector3(0,0.044,0),1.2,0.058,"47bacc",1,Vector3.ZERO,24)
+	base.tube(Vector3(0,0.085,0),1.138,0.045,"e1fffd",1,Vector3.ZERO,24)
+	base.tube(Vector3(0,0.233,0),0.801,0.275,"355692",0.847)
+	base.tube(Vector3(0,0.439,0),0.686,0.212,"30c7ca")
+	base.ring(Vector3(0,0.557,0),0.674,0.075,"fff9de")
+	base.tube(Vector3(0,0.583,0),0.611,0.082,"78ddff")
+	for i in 8:
+		var a := TAU*i/8.0
+		base.ball(Vector3(cos(a)*0.947,0.116,sin(a)*0.947),Vector3(0.131,0.066,0.131),"698acd")
+	base.build(_ice_node,"Criostato")
 	_ice_crystal = Node3D.new()
 	_ice_crystal.position = Vector3(0.0, 1.15, 0.0)
 	_ice_node.add_child(_ice_crystal)
-	var cmat := _mat(Color(0.45, 0.92, 1.0), 0.22, true)
-	var cube := _box(_ice_crystal, Vector3(0.56, 0.56, 0.56), Vector3.ZERO, cmat)
-	cube.rotation_degrees = Vector3(35.0, 45.0, 20.0)
-	var mini_a := _box(_ice_crystal, Vector3(0.24, 0.24, 0.24), Vector3(0.46, 0.16, 0.0), cmat)
-	mini_a.rotation_degrees = Vector3(20.0, 15.0, 40.0)
-	var mini_b := _box(_ice_crystal, Vector3(0.22, 0.22, 0.22), Vector3(-0.44, -0.14, 0.16), cmat)
-	mini_b.rotation_degrees = Vector3(45.0, 30.0, 10.0)
+	var crystal := preload("res://scripts/city/model.gd").new()
+	for i in 3:
+		var a := (i-1)*0.32
+		var off := Vector3(a,-absf(a)*0.39,0)
+		var radius := 0.32-absf(a)*0.45
+		var c := "56ccff" if i==1 else "378ae3"
+		crystal.tube(off,radius,0.513,c,0.784,Vector3(0,0,-a),6)
+		crystal.tube(off+Vector3(a*0.452,0.409,0),radius*0.812,0.323,"b0f8ff",0.043,Vector3(0,0,-a),6)
+		crystal.tube(off-Vector3(a*0.439,0.323,0),radius*0.344,0.192,"4a99d7",2.97,Vector3(0,0,-a),6)
+	crystal.build(_ice_crystal,"Cristales")
 
 	_ice_lbl = Label3D.new()
 	_ice_lbl.font = BrandStyle.font_black()
 	_ice_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_ice_lbl.font_size = 32
+	_ice_lbl.font_size = 42
 	_ice_lbl.outline_size = 11
 	_ice_lbl.modulate = Color(0.82, 0.98, 1.0)
 	_ice_lbl.outline_modulate = Color(0.06, 0.24, 0.42)

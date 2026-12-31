@@ -12,16 +12,16 @@ static func create(id: String) -> Node3D:
 	root.name = "LineaPop"
 	var m := Model.new()
 	var tint := AQUA if id=="oven" else (DARK if id=="glazer" else ROSE)
-	m.box(Vector3(0,0.18,0),Vector3(1.56,0.36,1.46),STEEL)
-	m.box(Vector3(0,0.43,0),Vector3(1.62,0.18,1.5),CREAM)
-	m.box(Vector3(0,0.71,0),Vector3(1.52,0.41,1.38),tint)
+	m.soft(Vector3(0,0.18,0),Vector3(1.56,0.36,1.46),0.226,STEEL)
+	m.soft(Vector3(0,0.43,0),Vector3(1.62,0.18,1.5),0.226,CREAM)
+	m.soft(Vector3(0,0.71,0),Vector3(1.52,0.41,1.38),0.226,tint)
 	for i in 4:
 		m.box(Vector3(0.76,0.72,0.16*i-0.24),Vector3(0.055,0.23,0.087),STEEL)
 	for i in 3:
 		m.tube(Vector3(i*0.24-0.24,0.72,0.72),0.079,0.066,["ffbf35","6ef092",CREAM][i],1,Vector3(PI/2,0,0))
-	m.box(Vector3(0,1.31,-0.51),Vector3(1.02,1.39,0.32),tint)
-	m.box(Vector3(0,1.95,-0.14),Vector3(1.48,0.23,1.08),CREAM)
-	m.box(Vector3(0,2.11,-0.14),Vector3(1.36,0.14,0.96),tint)
+	m.soft(Vector3(0,1.31,-0.51),Vector3(1.02,1.39,0.32),0.226,tint)
+	m.soft(Vector3(0,1.95,-0.14),Vector3(1.48,0.23,1.08),0.226,CREAM)
+	m.soft(Vector3(0,2.11,-0.14),Vector3(1.36,0.14,0.96),0.226,tint)
 	var turn := Model.new()
 	if id == "oven":
 		m.tube(Vector3(0,1.1,0.12),0.46,0.49,"6ad6f4",1.34)
@@ -52,5 +52,11 @@ static func create(id: String) -> Node3D:
 				m.tube(Vector3((i-1)*0.43,2.31,-0.11),0.156,0.38,c)
 				head.tube(Vector3((i-1)*0.33,0.09,0),0.045,0.33,c,2.0)
 			head.build(root,"SprinkleArm",Vector3(0,1.5,0.26))
+	for side in [-1,1]:
+		m.tube(Vector3(side*0.594,1.406,-0.446),0.083,0.956,CREAM)
+		m.tube(Vector3(side*0.594,1.39,-0.446),0.093,0.544,AQUA)
+	if id == "oven":
+		for i in 3:
+			m.ball(Vector3((i-1)*0.357,2.281,-0.164),Vector3.ONE*0.415,[ROSE,CREAM,"b787e1"][i])
 	m.build(root,"Chasis")
 	return root

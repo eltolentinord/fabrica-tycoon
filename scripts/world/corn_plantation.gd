@@ -59,10 +59,10 @@ func setup(player_ref: CharacterBody3D) -> void:
 
 func _build_ground_and_fence() -> void:
 	var grass_mat := _mat(Color(0.46, 0.75, 0.34), "tex_grass_soft.png", 0.92)
-	var soil_mat := _mat(Color(0.40, 0.26, 0.16), "tex_concrete.png", 0.95)
-	var furrow_mat := _mat(Color(0.32, 0.20, 0.12), "tex_concrete.png", 0.96)
+	var soil_mat := _mat(Color("b7704a"), "", 0.95)
+	var furrow_mat := _mat(Color("8b4f36"), "", 0.96)
 	var stone_mat := _mat(Color(0.84, 0.79, 0.70), "tex_concrete.png", 0.90)
-	var fence_mat := _mat(Color(0.64, 0.42, 0.24), "tex_wood.png", 0.88)
+	var fence_mat := _mat(Color("b96936"), "", 0.88)
 
 	# Gran pradera exterior de la plantación (X: -28.0 .. -11.4, Z: -7.8 .. +5.4)
 	_box(self, Vector3(16.8, 0.016, 13.4), Vector3(-19.8, 0.008, -1.2), grass_mat)
@@ -71,7 +71,7 @@ func _build_ground_and_fence() -> void:
 
 	# Surcos oscuros para las 4 filas de cultivo
 	for rz in [-5.4, -2.7, 0.0, 2.7]:
-		_box(self, Vector3(11.8, 0.044, 0.85), Vector3(-20.4, 0.022, rz), furrow_mat)
+		_box(self, Vector3(11.8, 0.044, 1.018), Vector3(-20.4, 0.022, rz), furrow_mat)
 
 	# Camino de piedras desde la fábrica hasta el centro de la plantación
 	for sx in [-10.2, -11.2, -12.3, -13.4]:
@@ -159,17 +159,24 @@ func _build_ground_and_fence() -> void:
 
 
 func _build_corn_rows() -> void:
-	var theme: String = str(GameState.get_branch_meta().get("plantation_theme", "corn"))
-	var stalk_mat := _mat(Color(0.28, 0.68, 0.25), "", 0.80)
-	var leaf_mat := _mat(Color(0.42, 0.78, 0.32), "", 0.78)
-	var cob_mat := _mat(Color(0.98, 0.80, 0.16), "", 0.66)
-	var tassel_mat := _mat(Color(1.0, 0.88, 0.34), "", 0.74)
-	var berry_mat := _mat(Color(0.96, 0.18, 0.32), "", 0.48)
-	var bush_mat := _mat(Color(0.22, 0.62, 0.30), "", 0.82)
-	var trunk_mat := _mat(Color(0.46, 0.28, 0.16), "tex_wood.png", 0.88)
-	var pod_mat := _mat(Color(0.76, 0.34, 0.10), "", 0.58)
-	var pod_gold := _mat(Color(0.96, 0.68, 0.16), "", 0.52)
-
+	# Follaje y mazorcas se instancian por separado para conservar la cosecha.
+	var stalk := preload("res://scripts/city/model.gd").new()
+	var fruit := preload("res://scripts/city/model.gd").new()
+	stalk.tube(Vector3(0,0.61,0),0.08,1.23,"5aab33",0.648,Vector3.ZERO,7)
+	for i in 8:
+		var a := i*2.4
+		var reach := 0.28 if i < 6 else 0.174
+		var p := Vector3(reach*cos(a),0.391+i*0.128,reach*sin(a))
+		stalk.ball(p,Vector3(0.856-i*0.054,0.113,0.259),"84cd35" if i%2 else "3aab42",Vector3(0,-a,0.34+i*0.065))
+	for sign in [-1,1]:
+		var angle: float = sign*0.45
+		var c := Vector3(sign*0.169,0.97+sign*0.127,0.106)
+		fruit.ball(c,Vector3(0.273,0.618,0.28),"ffbe19",Vector3(0,0,-angle))
+		for k in range(-1,2):
+			fruit.ball(c+Vector3(0.075*sign*k,k*0.152,0.094),Vector3(0.193,0.151,0.111),"ffdc32",Vector3(0,0,-angle))
+	stalk.tube(Vector3(0,1.475,0),0.042,0.314,"ffdd62",0.516,Vector3.ZERO,6)
+	var leaf_mesh := stalk.to_mesh()
+	var fruit_mesh := fruit.to_mesh()
 	var xs := [-25.6, -23.8, -22.0, -20.2, -18.4, -16.6, -14.8]
 	var zs := [-5.4, -2.7, 0.0, 2.7]
 	var idx := 0
@@ -186,53 +193,13 @@ func _build_corn_rows() -> void:
 			cobs_grp.name = "Cobs"
 			pivot.add_child(cobs_grp)
 
-			if theme == "strawberry":
-				var b_main := _sphere(pivot, 0.44, Vector3(0.0, 0.36, 0.0), bush_mat)
-				b_main.scale = Vector3(1.18, 0.78, 1.18)
-				var b_top := _sphere(pivot, 0.30, Vector3(0.18, 0.54, -0.10), leaf_mat)
-				b_top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				for bp in [Vector3(-0.24, 0.54, 0.22), Vector3(0.24, 0.48, 0.26), Vector3(0.0, 0.68, -0.05), Vector3(-0.18, 0.46, -0.26)]:
-					var berry := _sphere(cobs_grp, 0.125, bp, berry_mat)
-					berry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					berry.scale = Vector3(0.95, 1.18, 0.95)
-			elif theme == "cacao":
-				var trunk := _cyl(pivot, 0.11, 1.15, Vector3(0.0, 0.575, 0.0), trunk_mat)
-				trunk.name = "Stem"
-				var crown1 := _sphere(pivot, 0.58, Vector3(0.0, 1.38, 0.0), bush_mat)
-				crown1.scale = Vector3(1.15, 0.84, 1.15)
-				var crown2 := _sphere(pivot, 0.38, Vector3(0.28, 1.62, -0.16), leaf_mat)
-				crown2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				for pp in [[Vector3(0.18, 0.82, 0.12), pod_mat], [Vector3(-0.16, 0.70, -0.10), pod_gold], [Vector3(0.04, 1.02, -0.18), pod_mat]]:
-					var pod := _sphere(cobs_grp, 0.13, pp[0], pp[1])
-					pod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					pod.scale = Vector3(0.75, 1.48, 0.75)
-			else:
-				var stem := _cyl(pivot, 0.075, 1.48, Vector3(0.0, 0.74, 0.0), stalk_mat)
-				stem.name = "Stem"
-				var leaf_l := _sphere(pivot, 0.22, Vector3(-0.22, 0.84, 0.05), leaf_mat)
-				leaf_l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				leaf_l.scale = Vector3(1.45, 0.25, 0.42)
-				leaf_l.rotation.z = 0.45
-				var leaf_r := _sphere(pivot, 0.22, Vector3(0.22, 1.04, -0.05), leaf_mat)
-				leaf_r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				leaf_r.scale = Vector3(1.45, 0.25, 0.42)
-				leaf_r.rotation.z = -0.45
-				var leaf_f := _sphere(pivot, 0.18, Vector3(0.0, 0.62, 0.20), leaf_mat)
-				leaf_f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				leaf_f.scale = Vector3(0.45, 0.26, 1.35)
-				leaf_f.rotation.x = 0.45
-				var cob1 := _sphere(cobs_grp, 0.13, Vector3(0.14, 0.84, 0.06), cob_mat)
-				cob1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				cob1.scale = Vector3(0.75, 1.50, 0.75)
-				cob1.rotation.z = -0.35
-				var cob2 := _sphere(cobs_grp, 0.12, Vector3(-0.13, 0.98, -0.06), cob_mat)
-				cob2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				cob2.scale = Vector3(0.75, 1.42, 0.75)
-				cob2.rotation.z = 0.35
-				var tassel := _cyl(pivot, 0.06, 0.22, Vector3(0.0, 1.56, 0.0), tassel_mat)
-				tassel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				tassel.scale = Vector3(1.1, 1.0, 1.1)
-
+			var stem := MeshInstance3D.new()
+			stem.name = "Stem"
+			stem.mesh = leaf_mesh
+			pivot.add_child(stem)
+			var cobs := MeshInstance3D.new()
+			cobs.mesh = fruit_mesh
+			cobs_grp.add_child(cobs)
 			_plants.append({
 				"pivot": pivot,
 				"cobs": cobs_grp,

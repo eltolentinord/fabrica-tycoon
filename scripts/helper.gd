@@ -74,6 +74,7 @@ var _stuck_events: int = 0
 
 
 func _ready() -> void:
+	preload("res://scripts/world/shop_art.gd").shadow(self)
 	# Capa 4 para NPC empleado: choca sólido con todos los muros/máquinas/mesas (capa 1),
 	# sin bloquear ni atascar físicamente al jugador en puertas o el puente de cacao.
 	collision_layer = 4
@@ -164,6 +165,13 @@ func setup(machines: Array[Node3D], counter_node: Node3D, start_pos: Vector3, pl
 		role_color = Color(str(role_cfg["role_color"]))
 	if is_node_ready():
 		_apply_role_visuals()
+		# Mostrar el puesto al contratar sin cubrir las bandejas durante el turno.
+		_role_label.visible = play_pop and role_name != ""
+		if _role_label.visible:
+			var label_tw := create_tween()
+			label_tw.tween_interval(2.9)
+			label_tw.tween_property(_role_label,"modulate:a",0.0,0.45)
+			label_tw.tween_callback(_role_label.hide)
 		_apply_worker_upgrades()
 		if play_pop:
 			scale = Vector3(0.05, 0.05, 0.05)
@@ -197,7 +205,7 @@ func _setup_visuals() -> void:
 	_role_label.visible = role_name != ""
 	_role_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_role_label.font_size = 28
-	_role_label.pixel_size = 0.0052
+	_role_label.pixel_size = 0.0067
 	_role_label.outline_size = 10
 	_role_label.modulate = role_color.lightened(0.32)
 	_role_label.outline_modulate = Color(0.08, 0.14, 0.22)

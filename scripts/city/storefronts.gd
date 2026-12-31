@@ -6,13 +6,15 @@ const BERRY := "ec3768"
 const TEAL := "12b6bf"
 const GOLD := "ffb02c"
 const COCOA := "6e3345"
-const GLASS := "294b69"
+const GLASS := "254b66"
 
 static func _window(m: Model, x: float, z: float, w: float, trim: String, door := false) -> void:
 	var y := 1.01 if door else 1.21
 	var h := 1.98 if door else 1.52
 	m.box(Vector3(x,y,z), Vector3(w+0.18,h+0.18,0.16), trim)
 	m.box(Vector3(x,y,z+0.085), Vector3(w,h,0.12), GLASS)
+	m.box(Vector3(x,y+0.25*h,z+0.15),Vector3(w,0.48*h,0.012),"4189a9")
+	m.box(Vector3(x,y+0.336*h,z+0.16),Vector3(w,0.055,0.04),trim)
 	m.box(Vector3(x,y,z+0.15), Vector3(0.07,h,0.055), trim)
 	if door:
 		m.box(Vector3(x,0.14,z+0.33), Vector3(w+0.33,0.16,0.67), CREAM)
@@ -33,9 +35,9 @@ static func _awning(m: Model, x: float, z: float, y: float, n: int, color: Strin
 		m.ball(Vector3(px,y-0.25,z+0.49),Vector3(0.52,0.51,0.28),col)
 
 static func _donut(m: Model) -> void:
-	m.box(Vector3(0,1.5,0),Vector3(6.55,3,4.5),"ffb97a")
+	m.soft(Vector3(0,1.5,0),Vector3(6.55,3,4.5),0.45,"ffb07e")
 	for y in [0.25,2.87]:
-		m.box(Vector3(0,y,0),Vector3(6.72,0.34,4.66),BERRY)
+		m.soft(Vector3(0,y,0),Vector3(6.72,0.34,4.66),0.48,BERRY)
 	for side in [-1,1]:
 		_window(m,side*2.11,2.3,1.57,CREAM)
 		m.tube(Vector3(side*3.18,1.55,2.22),0.18,2.9,CREAM)
@@ -45,20 +47,26 @@ static func _donut(m: Model) -> void:
 		m.box(Vector3(3.38,1.34,i*1.36-1.36),Vector3(0.08,1.52,1.04),GLASS)
 		m.box(Vector3(3.45,1.68,i*1.36-1.36),Vector3(0.07,0.09,1.04),CREAM)
 	_awning(m,0,2.78,2.53,13,BERRY)
-	m.box(Vector3(0,3.1,0),Vector3(7.06,0.34,4.98),CREAM)
-	m.box(Vector3(0,3.35,0),Vector3(6.92,0.34,4.81),BERRY)
-	m.box(Vector3(0,3.55,0),Vector3(6.53,0.18,4.46),"ff89a9")
+	m.soft(Vector3(0,3.1,0),Vector3(7.06,0.34,4.98),0.55,CREAM)
+	m.soft(Vector3(0,3.35,0),Vector3(6.92,0.34,4.81),0.48,BERRY)
+	m.soft(Vector3(0,3.55,0),Vector3(6.53,0.18,4.46),0.47,"ff89a9")
+	for i in 7:
+		m.ball(Vector3(3.347,3.22,(i-3)*0.557),Vector3(0.359,0.512+(i%3)*0.25,0.594),"ff89a9")
+	for s in [-1,1]:
+		for i in 5:
+			var p := Vector3(s*(1.866+0.21*(i%4)),3.658,-0.81+0.618*i)
+			m.box(p,Vector3(0.356,0.071,0.113),[CREAM,"51eddc","ffdc34"][i%3],Vector3(0,i*1.18,0))
 	for i in 12:
 		m.ball(Vector3(i*0.56-3.08,3.38,2.37),Vector3(0.68,0.56+sin(i*4.0)*0.21,0.39),"ff89a9")
 	for x in [-2.69,2.69]:
 		m.tube(Vector3(x,3.79,-1.42),0.36,0.6,COCOA)
 		m.tube(Vector3(x,4.12,-1.42),0.43,0.18,CREAM)
 	# Rosquilla inclinada hacia la cámara con cobertura y confites independientes.
-	var tilt := Vector3(0.87,0.41,0)
+	var tilt := Vector3(1.034,0.41,0)
 	var axis := Basis.from_euler(tilt)
 	var center := Vector3(0,4.78,0.24)
-	m.ring(center,1.19,0.63,"c96627",tilt)
-	m.ring(center+axis.y*0.22,1.19,0.61,"ff4983",tilt)
+	m.ring(center,1.226,0.663,"e6842b",tilt)
+	m.ring(center+axis.y*0.22,1.204,0.63,"ff4983",tilt)
 	for i in 32:
 		var a := TAU*i/32
 		var v := Vector3(cos(a),0,sin(a))
@@ -67,7 +75,11 @@ static func _donut(m: Model) -> void:
 
 static func _pop(m: Model) -> void:
 	# Quiosco de helados Art Déco con dos miradores curvos.
-	m.box(Vector3(0,1.44,-0.37),Vector3(5.85,2.88,3.15),"8be6df")
+	m.soft(Vector3(0,1.44,-0.37),Vector3(5.85,2.88,3.15),0.46,"8be6df")
+	for side in [-1,1]:
+		m.soft(Vector3(side*2.95,1.496,-0.986),Vector3(0.138,1.804,1.42),0.067,"297b9e")
+		for k in 4:
+			m.box(Vector3(2.966*side,1.98-0.35*k,-0.986),Vector3(0.21,0.084,1.37),CREAM)
 	for x in [-2.0,2.0]:
 		m.tube(Vector3(x,1.32,0.8),1.26,2.64,"24adb9",1,Vector3.ZERO,20)
 		m.tube(Vector3(x,1.36,0.8),1.29,1.55,GLASS,1,Vector3.ZERO,20)
@@ -82,17 +94,34 @@ static func _pop(m: Model) -> void:
 	_window(m,0,2.12,1.51,"be437a",true)
 	_awning(m,0,2.53,2.49,5,"ff6d95")
 	for i in 3:
-		m.box(Vector3(0,2.91+i*0.22,-0.54),Vector3(6.35-0.44*i,0.26,3.72-i*0.42),[TEAL,CREAM,"4ecfd4"][i])
+		m.soft(Vector3(0,2.91+i*0.22,-0.54),Vector3(6.35-0.44*i,0.26,3.72-i*0.42),0.896,[TEAL,CREAM,"4ecfd4"][i])
+	for x in [-2.035,2.035]:
+		for k in 3:
+			m.soft(Vector3(x,3.65+k*0.183,-0.73),Vector3(0.252,0.626+k*0.36,1.24-k*0.29),0.121,["fff4ce","ff7bb5",CREAM][k],Vector3(0,0,-x*0.149))
+		for k in 5:
+			var a := (k-2)*0.601
+			m.ball(Vector3(x+sin(a)*1.293,2.49,0.81+cos(a)*1.293),Vector3.ONE*0.174,"ffe78d")
 	m.tube(Vector3(0,4.13,0),0.38,1.87,"ec8d3e",2.55)
 	for i in 4:
 		m.ring(Vector3(0,3.65+i*0.36,0),0.53+i*0.108,0.045,"ffcb69")
 	for i in 3:
 		m.ball(Vector3((i-1)*0.61,5.28+0.77*(i%2),0),Vector3.ONE*(1.69-i*0.05),["ff8fad",CREAM,"ab77e8"][i])
+	for i in 11:
+		var a := TAU*i/11
+		var pos := Vector3(0.479*cos(a),6.06+0.635,0.479*sin(a))
+		m.box(pos,Vector3(0.196,0.102,0.086),[BERRY,"a95631",TEAL][i%3],Vector3(0,a,0))
+	for j in 6:
+		m.tube(Vector3(0.893+0.087*j,5.447+0.239*j,-0.158),0.137,0.29,CREAM if j%2 else "aa5628",1,Vector3(0,0,-0.35))
 	m.ball(Vector3(0,6.91,0),Vector3.ONE*0.56,"f42c56")
 	m.tube(Vector3(0.12,7.25,0),0.046,0.48,"398750",1,Vector3(0,0,-0.46))
 
 static func _palace(m: Model) -> void:
-	m.box(Vector3(0,1.7,0),Vector3(6.07,3.4,4.1),COCOA)
+	m.soft(Vector3(0,1.7,0),Vector3(6.07,3.4,4.1),0.19,COCOA)
+	for z in [-1.474,-0.38,0.682]:
+		m.box(Vector3(3.053,1.407,z),Vector3(0.153,2.101,0.858),GOLD)
+		m.box(Vector3(3.151,1.407,z),Vector3(0.106,1.906,0.695),GLASS)
+		m.box(Vector3(3.218,1.56,z),Vector3(0.076,0.086,0.695),GOLD)
+		m.box(Vector3(3.223,1.45,z),Vector3(0.067,1.906,0.078),GOLD)
 	for y in [0.23,2.75,3.42]:
 		m.box(Vector3(0,y,0),Vector3(6.43,0.22,4.31),GOLD)
 	for side in [-1,1]:
@@ -109,11 +138,15 @@ static func _palace(m: Model) -> void:
 		_window(m,side*1.46,2.09,0.54,GOLD)
 	_window(m,0,2.09,1.62,GOLD,true)
 	_awning(m,0,2.56,2.52,5,"953d5b")
-	m.box(Vector3(0,3.68,-0.28),Vector3(5.94,0.44,3.57),"4e2c43")
+	m.soft(Vector3(0,3.68,-0.28),Vector3(5.94,0.44,3.57),0.265,"4e2c43")
 	for x in 5:
 		for z in 3:
-			m.box(Vector3((x-2)*1.15,3.95,z*1.13-1.4),Vector3(1.06,0.39,1.04),"8a4437")
-	# Corona de cinco puntas.
+			var center := Vector3((x-2)*1.15,3.95,z*1.13-1.4)
+			m.soft(center,Vector3(1.06,0.39,1.04),0.175,"92513c")
+			m.soft(center+Vector3.UP*0.203,Vector3(0.799,0.094,0.781),0.148,"a35b42")
+	# Corona sobre un cojín de terciopelo.
+	m.soft(Vector3(0,4.16,0.906),Vector3(3.16,0.28,2.3),0.591,"b42252")
+	m.soft(Vector3(0,4.285,0.906),Vector3(3.16,0.066,2.299),0.585,"ffd783")
 	m.tube(Vector3(0,4.39,0.93),1.01,0.61,GOLD,1.23)
 	m.ring(Vector3(0,4.21,0.93),1.05,0.1,"ffda6d")
 	for i in 7:
@@ -125,6 +158,8 @@ static func _palace(m: Model) -> void:
 
 static func build(parent: Node3D, index: int, pos: Vector3, tier: int) -> Node3D:
 	var m := Model.new()
+	m.soft(Vector3(0,0.058,0.392),Vector3(7.403,0.139,5.69),0.611,[COCOA,"25899c","5e2c3d"][index])
+	m.soft(Vector3(0,0.14,0.392),Vector3(7.347,0.115,5.622),0.599,[CREAM,"fff3de",GOLD][index])
 	match index:
 		0: _donut(m)
 		1: _pop(m)

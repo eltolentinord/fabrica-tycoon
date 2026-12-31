@@ -102,67 +102,28 @@ func _ready() -> void:
 
 
 func _setup_lighting_and_env() -> void:
-	# Iluminación de estudio diurno cálido adaptada al tema de la sucursal.
-	var btheme: String = GameState.get_branch_theme()
-	sun_light.rotation_degrees = Vector3(-48.0, 38.0, 0.0)
-	if btheme == "strawberry":
-		sun_light.light_color = Color(1.0, 0.92, 0.94)
-		sun_light.light_energy = 0.80
-	elif btheme == "cacao":
-		sun_light.light_color = Color(1.0, 0.92, 0.78)
-		sun_light.light_energy = 0.82
-	else:
-		sun_light.light_color = Color(1.0, 0.94, 0.84)
-		sun_light.light_energy = 0.78
-	sun_light.light_angular_distance = 1.2
-	sun_light.shadow_enabled = true
+	# Luz rasante lateral para leer el volumen y la sombra desde la cámara.
+	var royal := GameState.current_branch_id == "donuts_3"
+	var ice := GameState.current_branch_id == "donuts_2"
+	sun_light.rotation_degrees = Vector3(-48,-34,0)
+	sun_light.light_color = Color("fff7ec" if ice else ("fff0d6" if royal else "fff0d7"))
+	sun_light.light_energy = 0.7
+	sun_light.shadow_enabled = GameState.gfx_quality > 0
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun_light.directional_shadow_max_distance = 58.0
-	sun_light.directional_shadow_blend_splits = false
-	sun_light.shadow_bias = 0.032
-	sun_light.shadow_normal_bias = 0.72
-	sun_light.shadow_blur = 1.2
-	sun_light.shadow_opacity = 0.70
-
-	# Cielo alegre azul claro estilo hyper-casual.
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.32, 0.62, 0.90)
-	sky_mat.sky_horizon_color = Color(0.76, 0.88, 0.96)
-	sky_mat.sky_curve = 0.18
-	sky_mat.ground_bottom_color = Color(0.34, 0.42, 0.36)
-	sky_mat.ground_horizon_color = Color(0.72, 0.82, 0.88)
-	sky_mat.sun_angle_max = 26.0
-	sky_mat.sun_curve = 0.10
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-
+	sun_light.directional_shadow_max_distance = 43
+	sun_light.shadow_bias = 0.02
+	sun_light.shadow_normal_bias = 0.4
+	sun_light.shadow_blur = 1.08
+	sun_light.shadow_opacity = 0.57
 	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.85
-	env.ambient_light_energy = 0.48
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("b6e1ee")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("ffedf9" if royal else "ebecff")
+	env.ambient_light_energy = 0.531
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.84
-	env.adjustment_enabled = true
-	env.adjustment_brightness = 1.0
-	env.adjustment_contrast = 1.04
-	env.adjustment_saturation = 1.14
-	# Sin bloom molesto sobre suelos o carteles.
-	env.glow_enabled = false
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.74, 0.82, 0.90)
-	env.fog_light_energy = 0.75
-	env.fog_density = 0.0035
-	env.fog_aerial_perspective = 0.35
-	env.fog_sky_affect = 0.2
 	world_env.environment = env
 
-	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-		sun_light.light_energy *= 0.72
-		env.ambient_light_energy = 0.38
-		env.adjustment_saturation = 1.02
 	if DisplayServer.get_name() != "headless": _setup_post_process()
 
 
@@ -185,7 +146,7 @@ var _wide_view := false
 
 func _resize_camera() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	_zoom_size = maxf(16.2,9.1*vp.y/vp.x)*(1.52 if _wide_view else 1.0)
+	_zoom_size = maxf(16.2,9.45*vp.y/vp.x)*(1.52 if _wide_view else 1.0)
 
 func switch_zoom() -> void:
 	_wide_view = not _wide_view
@@ -278,22 +239,18 @@ func _spawn_player() -> void:
 
 func _setup_guide_arrow() -> void:
 	_guide_arrow = Node3D.new()
-	var cone_inst := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.02
-	cone.bottom_radius = 0.26
-	cone.height = 0.55
-	cone.radial_segments = 8
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.95, 0.78, 0.16)
-	mat.roughness = 0.75
-	mat.emission_enabled = true
-	mat.emission = Color(0.75, 0.55, 0.05)
-	mat.emission_energy_multiplier = 0.35
-	cone.material = mat
-	cone_inst.mesh = cone
-	cone_inst.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	_guide_arrow.add_child(cone_inst)
+	var guide := preload("res://scripts/city/model.gd").new()
+	for sign in [-1,1]:
+		var rot := Vector3(0,-0.664*sign,0)
+		var pos := Vector3(sign*0.148,0,0)
+		guide.soft(pos,Vector3(0.57,0.088,0.268),0.079,"9e4d23",rot)
+		guide.soft(pos+Vector3.UP*0.063,Vector3(0.524,0.061,0.224),0.052,"ffeb48",rot)
+	var chevron := guide.build(_guide_arrow,"Rumbo")
+	chevron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	chevron.rotation.x = -0.19
+	var bob := chevron.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	bob.tween_property(chevron,"position:z",-0.139,0.48)
+	bob.tween_property(chevron,"position:z",0.0,0.48)
 	add_child(_guide_arrow)
 
 
@@ -346,7 +303,7 @@ func _process(delta: float) -> void:
 				if _heat_wave_active_left <= 0.0:
 					GameState.set_heat_wave(false, 0.0)
 					_heat_wave_cooldown = 62.0
-					sun_light.light_color = Color(1.0, 0.92, 0.94)
+					sun_light.light_color = Color("fff7ec")
 				else:
 					GameState.set_heat_wave(true, _heat_wave_active_left)
 			else:
@@ -676,9 +633,9 @@ func _update_tutorial() -> void:
 		elif not GameState.is_pad_purchased("pad_oven"):
 			_set_tut("Completa la primera línea\nConstruye "+str(GameState.get_machine_config("oven").title).to_lower())
 		elif bid == "donuts_2":
-			_set_tut("HELADERÍA POP\nPesca fresas y aprovecha la Ola ×1.5")
+			_set_tut("HELADERÍA POP\nPesca fresas y aprovecha la Ola ×1.5" if GameState.units_sold==0 else "")
 		else:
-			_set_tut("CHOCOLATERÍA REAL\n¡Atrapa el cacao de la planta gigante y carga la barca!")
+			_set_tut("CHOCOLATERÍA REAL\nRecoge cacao y carga la barca" if GameState.units_sold==0 else "")
 		return
 	if GameState.is_pad_purchased("pad_oven") and GameState.tutorial_step<5:
 		GameState.set_tutorial_step(5)

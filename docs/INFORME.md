@@ -2,6 +2,20 @@
 
 [Guía de juego y ejecución](../README.md) · [Ciudad](capturas/ciudad.png) · [Primera partida](capturas/inicio.png) · [Tienda](capturas/tienda.png)
 
+## Rediseño de los tres locales
+
+| [La Donutería](capturas/donuteria.png) | [Heladería Pop](capturas/heladeria.png) | [Chocolatería Real](capturas/chocolateria.png) |
+| --- | --- | --- |
+| ![Horno y glaseadora](capturas/horno.png) | ![Batidora y estación de frío](capturas/batidora.png) | ![Prensa y salón](capturas/prensa.png) |
+
+Cada fábrica conserva sus recorridos y su inventario. La iluminación lateral y las sombras de contacto separan a los personajes de los pavimentos. Los clientes muestran su pedido dentro de un bocadillo y el chef lleva un gorro unido a la animación de la cabeza. En cada estación, la muestra de la bandeja se retira cuando hay producto real. Las nuevas barras de carga, los objetivos y los rótulos usan la paleta del local.
+
+- **La Donutería** combina tarima de miel, azulejos crema, estantes de rosquillas y toldos de fresa. El molino tiene engranajes y rodillos. El horno de esmalte rojo incluye temporizador, luz de cocción, chimenea y rosquillas a la vista. La glaseadora y la decoradora incorporan platos giratorios y dosificadores animados.
+- **Heladería Pop** usa terrazo menta y una terraza con sombrillas de gajos. Se modelaron los remates de los equipos de frío y el criostato con cristales giratorios. El quiosco del mapa lleva obleas, barquillo y confites.
+- **Chocolatería Real** combina marquetería, alfombra granate, estanterías con cajas de regalo y una arcada de latón. Los equipos de cacao se apoyan sobre bancos de trabajo con depósitos y tuberías. La cubierta del palacio tiene relieve de chocolate y una corona sobre terciopelo.
+
+El mobiliario se genera en [shop_art.gd](../scripts/world/shop_art.gd) y el espacio en [shop_interior.gd](../scripts/world/shop_interior.gd). La [línea de donas](../scripts/world/bakery_line.gd) y la [línea de helados](../scripts/world/cold_line.gd) mantienen pivotes independientes para sus mecanismos. La reforma del local instala jardineras y, en las dos primeras sucursales, lámparas sobre las estaciones.
+
 ## Auditoría y decisiones
 
 El proyecto inicial ya tenía un núcleo jugable en Godot, tres configuraciones de negocio, modelos GLB articulados, efectos de sonido, música y guardado. Se conservaron esos recursos y las actividades específicas de cada sucursal. La referencia de diseño fue [Pizza Ready en Google Play](https://play.google.com/store/apps/details?id=io.supercent.pizzaidle) para la lectura de los recorridos, el ritmo de atención y la progresión visible. La ciudad, sus edificios y las piezas nuevas se construyeron en el proyecto.
@@ -46,28 +60,30 @@ Entorno de referencia con Godot 4.7 estable para Linux. La batería completa de 
 | Prueba | Resultado de la ejecución final |
 | --- | --- |
 | [Recorrido](../tests/journey.gd) | 0 fallos. Tienda, entrada mediante tarjeta, zoom, joystick, cruce del arco, cosecha, construcción, compra táctil en máquina, regreso con carga y compra desde el mapa |
-| [Integración](../tests/check_run.gd) | 0 fallos. Paneles, ajustes, cobro único, carga de partida anterior, límite sin conexión, 12 máquinas, lotes, servicio, dos ampliaciones por local y recuperación de caja, inventario y propinas |
+| [Integración](../tests/check_run.gd) | 0 fallos. Paneles, ajustes, cobro único, carga de partida anterior, límite sin conexión, 12 máquinas, piezas móviles, muestras de las bandejas, uniforme, reforma, lotes, servicio, dos ampliaciones por local y recuperación de caja, inventario y propinas |
 | [Turnos autónomos](../tests/shift.gd) | 0 fallos. Con cuatro ayudantes, inventario vacío y jugador quieto, primera venta a los 29, 31 y 49 segundos simulados respectivamente en donas, helados y chocolate |
 | [Servicio con cola](../tests/rush.gd) | 0 fallos. Ocho pedidos y ocho salidas por local. Las 4, 4 y 5 mesas disponibles recibieron propina. Se corrigió una transición que a 30 pasos de física por segundo podía saltar el comedor |
-| Exportación | Paquete PCK de 5,1 MiB con los tres JSON. Se cargaron por separado la ciudad y el interior desde el paquete fuera del árbol del proyecto, sin errores de carga |
+| Exportación | [Prueba del PCK](../tests/packed.gd) con los tres JSON. Se cargaron la ciudad, las tres sucursales, sus doce máquinas y sus pistas de música fuera del árbol del proyecto. El cierre ordenado terminó con cero fallos |
 
-La integración se ejecutó a 360 × 800. También se comprobó la disposición a 768 × 1024 con el bucle de dibujo desactivado en GL Compatibility. En esa comprobación, el controlador virtual avisó de que no podía modificar la sincronización vertical. Las imágenes de esta carpeta proceden de [gallery.gd](../tests/gallery.gd) a 432 × 936 mediante Vulkan Mobile con Mesa llvmpipe. Las capturas de los locales desarrollados usan compras e inventario preparados para inspeccionar la producción.
+La integración se ejecutó a 360 × 800. Antes del último rediseño se comprobó la disposición a 768 × 1024 con el bucle de dibujo desactivado en GL Compatibility. En esa comprobación, el controlador virtual avisó de que no podía modificar la sincronización vertical. Las imágenes de esta carpeta proceden de [gallery.gd](../tests/gallery.gd) a 432 × 936 mediante Vulkan Mobile con Mesa llvmpipe. Las capturas de los locales desarrollados usan compras e inventario preparados para inspeccionar la producción.
+
+Al finalizar el PCK abruptamente mediante la opción de Godot `--quit-after` con audio simulado, el motor indicó que aún se usaban dos recursos de música OGG. La prueba externa descarga cada escena y da tiempo al mezclador para liberar la pista antes de salir. No añade esperas a las partidas de los usuarios. Hay que comprobar el cierre en un dispositivo físico.
 
 ### Carga gráfica del paquete
 
-En la primera ejecución gráfica del PCK, el entorno Linux carecía de la extensión Vulkan de superficie y Godot recurrió a OpenGL. Al seleccionar explícitamente el controlador de Mesa llvmpipe, ambas escenas se cargaron con Vulkan 1.4.318 en modo Mobile. El registro detallado del interior mostró 17 conversiones de texturas RGB8 a RGBA8 por compatibilidad con ese controlador. Queda por medir el coste de carga y memoria con el controlador del teléfono objetivo.
+En una ejecución gráfica del PCK anterior al rediseño de las fábricas, el entorno Linux carecía de la extensión Vulkan de superficie y Godot recurrió a OpenGL. Al seleccionar explícitamente el controlador de Mesa llvmpipe, ambas escenas se cargaron con Vulkan 1.4.318 en modo Mobile. El registro detallado del interior mostró 17 conversiones de texturas RGB8 a RGBA8 por compatibilidad con ese controlador. Queda por medir el coste de carga y memoria con el controlador del teléfono objetivo.
 
 ### Coste de dibujo
 
-Muestras de un fotograma frente al mostrador con cuatro máquinas, cuatro ayudantes y tres clientes preparados. Se comparó el mismo escenario antes y después de agrupar las mallas de los productos. Las animaciones y la visibilidad afectan al recuento.
+Se tomaron muestras de un solo fotograma frente al mostrador con cuatro máquinas, cuatro ayudantes y tres clientes preparados. La última columna recoge las primitivas que comunicó el renderizador para la versión actual. El encuadre se amplió ligeramente. Las animaciones, el encuadre y las superficies visibles influyen en las cifras.
 
-| Local | Llamadas de dibujo antes | Después | Reducción aproximada |
+| Local | Llamadas antes del rediseño | Llamadas actuales | Primitivas actuales |
 | --- | ---: | ---: | ---: |
-| La Donutería | 538 | 400 | 26 % |
-| Heladería Pop | 637 | 453 | 29 % |
-| Chocolatería Real | 768 | 437 | 43 % |
+| La Donutería | 400 | 317 | 185 846 |
+| Heladería Pop | 453 | 423 | 189 894 |
+| Chocolatería Real | 437 | 387 | 162 180 |
 
-La ciudad registró 176 llamadas y unas 200 500 primitivas. El inicio del primer local registró 222 llamadas. Estas cifras describen las escenas muestreadas. El renderizado por software impide extrapolar los FPS, el consumo de batería o la temperatura de un móvil.
+La ciudad registró 176 llamadas y 218 340 primitivas. El inicio del primer local registró 274 llamadas y 119 016 primitivas. La agrupación por mueble y por mecanismo reduce los envíos de dibujo en los tres mostradores. Los nuevos volúmenes, ventanales, plantas y sombras aumentan la geometría visible y el coste de la primera escena. Hay que medir el efecto conjunto en una GPU móvil. El renderizado por software impide extrapolar los FPS, el consumo de batería o la temperatura de un teléfono.
 
 ## Pendientes antes de publicar
 

@@ -117,14 +117,23 @@ func exercise(bid: String) -> void:
 	print("  límites ",main.plot_manager.get_camera_bounds()," slots ",main.plot_manager._slots.keys())
 	check(main.plot_manager.is_slot_built("counter"),"Apertura del mostrador "+bid)
 	check(main._machines.size()==4 and main._helpers.size()==1,"Restaurar máquinas y equipo "+bid)
+	check(main.plot_manager.has_node("Pavimento"),"Pavimento del local "+bid)
+	check(main.plot_manager.get_node("Acabados").visible,"Renovación visible "+bid)
+	check(main.counter.desk_mesh.mesh != null,"Vitrina "+bid)
+	check(main.player.find_child("Toque",true,false) != null,"Uniforme de cocina "+bid)
+	check(main.hud._carry_gauge.max_value == GameState.max_carry,"Capacidad en HUD "+bid)
 	GameState.mission_index = 1
 	GameState.mission_progress = 0
 	for m in main._machines:
 		check(m._has_model,"Malla "+m.machine_id)
+		check(m.has_node("BancoDeTrabajo"),"Base de "+m.machine_id)
+		check(not m._anim_parts.is_empty(),"Piezas móviles de "+m.machine_id)
+		check(m.input_pad.has_node("Muestra") and m.output_pad.has_node("Muestra"),"Bandejas de "+m.machine_id)
 		for item in m.inputs:
 			for j in int(m.inputs[item]): check(m.add_input_item(item),"Entrada "+item)
 		m._handle_production(m.process_time+0.1)
 		check(m.output_items.has(m.output_type) and m.input_items.is_empty(),"Procesar "+m.machine_id)
+		check(not m.output_pad.get_node("Muestra").visible and m.input_pad.get_node("Muestra").visible, "Sustitución de muestra por lote real "+m.machine_id)
 		var stack := m.output_stack.get_node_or_null(NodePath(m.output_type)) as MultiMeshInstance3D
 		check(stack != null and stack.visible and stack.multimesh.visible_instance_count == m.output_items.size(), "Unidades visibles "+m.output_type)
 		check(m.can_take_output(), "Línea abierta "+bid)

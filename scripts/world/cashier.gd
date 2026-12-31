@@ -31,16 +31,16 @@ func _ready() -> void:
 			_anim.get_animation(_idle).loop_mode = Animation.LOOP_LINEAR
 			_anim.play(_idle)
 	var m := Model.new()
-	m.box(Vector3(0,0.34,0.59),Vector3(8.55,0.48,0.09),color)
-	for i in 22:
-		m.ball(Vector3(i*0.391-4.1,0.61,0.65),Vector3(0.42,0.31,0.12),color if i%2 else "ffefc9")
+	preload("res://scripts/world/shop_art.gd").shadow(self,Vector2(1.35,1.23),_body.position)
 	m.box(Vector3(-1.78,1.04,-0.12),Vector3(0.72,0.15,0.55),"394462")
 	m.box(Vector3(-1.78,1.26,0.02),Vector3(0.66,0.43,0.15),"394462",Vector3(-0.23,0,0))
 	m.box(Vector3(-1.78,1.26,0.11),Vector3(0.54,0.32,0.04),"70ebbe",Vector3(-0.23,0,0))
-	# Alfombra y borde de entrada al área de pedidos, sin obstáculos en el carril.
-	m.box(Vector3(0,0.059,1.83),Vector3(8.58,0.014,2.33),color)
+	m.soft(Vector3(0,0.132,1.893),Vector3(8.68,0.019,2.106),0.56,"fff0cb")
+	m.soft(Vector3(0,0.146,1.893),Vector3(8.5,0.018,1.94),0.52,color)
 	for i in 8:
-		m.tube(Vector3(i*1.05-3.51,0.071,2.04),0.35,0.015,"ffe9be")
+		var p := Vector3(i*1.04-3.62,0.159,1.88)
+		m.tube(p,0.287,0.008,"ffefcb",1,Vector3.ZERO,16)
+		m.tube(p+Vector3.UP*0.006,0.205,0.011,color)
 	m.build(self,"Caja")
 
 func hand_over(guest: Node3D) -> void:

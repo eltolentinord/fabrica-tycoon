@@ -53,6 +53,7 @@ var _prev_real_vel := Vector2.ZERO
 
 
 func _ready() -> void:
+	preload("res://scripts/world/shop_art.gd").shadow(self)
 	add_to_group("player")
 	collision_mask = collision_mask | 2
 	_setup_placeholder_visuals()
@@ -79,13 +80,14 @@ func _setup_placeholder_visuals() -> void:
 
 	var model_inst := GameState.model("res://assets/models/player.glb")
 	if model_inst:
-		model_inst.scale = Vector3(1.05, 1.05, 1.05)
+		model_inst.scale = Vector3(1.14, 1.1, 1.14)
 		body_mesh.add_child(model_inst)
 		_anim_player = _find_animation_player(model_inst)
 		var skels := model_inst.find_children("*", "Skeleton3D", true, false)
 		if not skels.is_empty():
 			_skeleton = skels[0] as Skeleton3D
 			_hand_r_idx = _skeleton.find_bone("hand.R")
+			WorkerUniform.dress_chef(model_inst, _skeleton)
 		if _anim_player != null:
 			_anim_player.playback_default_blend_time = ANIM_BLEND
 			_setup_loops()
@@ -109,7 +111,7 @@ func _setup_placeholder_visuals() -> void:
 	carry_anchor.add_child(_tray_mesh)
 
 	_money_anchor = Node3D.new()
-	_money_anchor.position = Vector3(0.0, 0.85, -0.44)
+	_money_anchor.position = Vector3(0.0, 0.78, -0.286)
 	body_mesh.add_child(_money_anchor)
 	_build_harvest_basket()
 	GameState.money_changed.connect(func(_amt: int) -> void: _rebuild_money_stack())
@@ -693,5 +695,5 @@ func _rebuild_carry_stack(bounce_top: bool) -> void:
 func _rebuild_money_stack() -> void:
 	if _money_anchor == null:
 		return
-	var count := clampi(ceili(float(GameState.money) / 25.0), 0, 12)
-	ItemStack.bills(_money_anchor, count, 0.0, 0.11)
+	var count := clampi(floori(log(1.0 + float(GameState.money) / 100.0)), 0, 5)
+	ItemStack.bills(_money_anchor, count, 0.0, 0.063)

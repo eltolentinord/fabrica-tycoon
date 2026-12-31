@@ -70,14 +70,14 @@ func tube(p: Vector3, radius: float, height: float, color: String, top := 1.0, r
 		_templates[key] = c.get_mesh_arrays()
 	_append(key, p, Vector3(radius, height, radius), color, rot)
 
-func ring(p: Vector3, radius: float, width: float, color: String, rot := Vector3.ZERO) -> void:
-	var key := "ring%s" % (width / radius)
+func ring(p: Vector3, radius: float, width: float, color: String, rot := Vector3.ZERO, segments := 24) -> void:
+	var key := "ring%s/%s" % [width / radius,segments]
 	if not _templates.has(key):
 		var t := TorusMesh.new()
 		t.inner_radius = 1.0 - width / radius
 		t.outer_radius = 1.0 + width / radius
-		t.rings = 24
-		t.ring_segments = 10
+		t.rings = segments
+		t.ring_segments = 6 if segments <= 12 else 10
 		_templates[key] = t.get_mesh_arrays()
 	_append(key, p, Vector3.ONE * radius, color, rot)
 
@@ -107,3 +107,47 @@ func build(parent: Node3D, label: String, pos := Vector3.ZERO) -> MeshInstance3D
 	obj.position = pos
 	parent.add_child(obj)
 	return obj
+
+
+## Perfiles con cantos redondeados. Los cuatro arcos comparten las normales
+## entre la bisagra vertical, el bisel y las tapas para reflejar la luz sin aristas.
+func soft(p: Vector3, size: Vector3, radius: float, color: String, rot := Vector3.ZERO) -> void:
+	var r := minf(radius, minf(size.x, size.z) * 0.499)
+	var bevel := minf(size.y * 0.44, minf(0.075, r * 0.72))
+	var h := size.y * 0.5
+	var axis := Basis.from_euler(rot)
+	var tint := Color(color)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		tint = tint.lerp(tint.srgb_to_linear(), 0.59)
+	else:
+		tint = tint.srgb_to_linear()
+	var first := _vertices.size()
+	var steps := 3 if r > 0.14 else 2
+	var count := 4 * (steps + 1)
+	for corner in 4:
+		var x := (1 if corner == 0 or corner == 3 else -1) * (size.x * 0.5 - r)
+		var z := (1 if corner <= 1 else -1) * (size.z * 0.5 - r)
+		for i in steps + 1:
+			var angle := (corner + float(i) / steps) * PI / 2.0
+			var radial := Vector3(cos(angle), 0, sin(angle))
+			var base := Vector3(x, 0, z) + radial * r
+			var start := _vertices.size()
+			for side in [-1.0, 1.0]:
+				var y: float = h * side
+				var edge: float = (h - bevel) * side
+				for inner in ([true, false] if side < 0 else [false, true]):
+					var pos := base + Vector3.UP * edge
+					var normal := radial
+					if inner:
+						pos = base - radial * bevel + Vector3.UP * y
+						normal = Vector3.UP * side
+					_vertices.append(p + axis * pos)
+					_normals.append(axis * normal)
+					_colors.append(tint)
+			var following := first + (start - first + 4) % (4 * count)
+			for j in 3:
+				var a := start + j
+				var b := following + j
+				_indices.append_array(PackedInt32Array([a,b,a+1,a+1,b,b+1]))
+			if start > first and following > first:
+				_indices.append_array(PackedInt32Array([first,following,start,first+3,start+3,following+3]))

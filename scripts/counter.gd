@@ -3,8 +3,6 @@ const ItemStack := preload("res://scripts/utils/item_stack.gd")
 ## Mostrador de venta y casilla física de cobro.
 ## Recibe productos del jugador, los vende a los clientes y acumula billetes en el suelo.
 
-const TextureLoader := preload("res://scripts/utils/texture_loader.gd")
-
 @onready var desk_mesh: MeshInstance3D = $DeskMesh
 @onready var desk_col: CollisionShape3D = $DeskCollision/CollisionShape3D
 @onready var drop_zone: Area3D = $DropZone
@@ -18,6 +16,7 @@ const TextureLoader := preload("res://scripts/utils/texture_loader.gd")
 @onready var title_label: Label3D = $TitleLabel
 @onready var sfx_player: AudioStreamPlayer = $SfxPlayer
 
+var _art := preload("res://scripts/world/shop_art.gd").new()
 var _cashier := preload("res://scripts/world/cashier.gd").new()
 var stored_items: Array[String] = []
 var max_items: int = 12
@@ -59,19 +58,7 @@ func setup(pos: Vector3, play_pop: bool = true) -> void:
 
 
 func _setup_visuals() -> void:
-	# Mostrador largo con 3 bandejas separadas (Simple, Glaseada, Premium).
-	var desk_box := BoxMesh.new()
-	desk_box.size = Vector3(8.6, 0.86, 1.15)
-	var desk_mat := StandardMaterial3D.new()
-	desk_mat.albedo_color = Color(0.88, 0.76, 0.58)
-	desk_mat.albedo_texture = TextureLoader.from_file("res://assets/textures/tex_wood.png")
-	desk_mat.uv1_scale = Vector3(4.0, 1.0, 1.0)
-	desk_mat.roughness = 0.86
-	desk_mat.metallic_specular = 0.14
-	desk_box.material = desk_mat
-	desk_mesh.mesh = desk_box
-	desk_mesh.position = Vector3(0.0, 0.43, 0.0)
-
+	_art.counter(desk_mesh)
 	var d_shape := BoxShape3D.new()
 	d_shape.size = Vector3(8.65, 1.4, 1.20)
 	desk_col.shape = d_shape
@@ -84,41 +71,33 @@ func _setup_visuals() -> void:
 	cash_col.shape = zone_shape
 	cash_col.position = Vector3(0.0, 0.7, 0.0)
 
-	var rim_mat := StandardMaterial3D.new()
-	rim_mat.albedo_color = Color(0.95, 0.96, 0.98)
-	rim_mat.roughness = 0.85
-	rim_mat.metallic_specular = 0.05
-
-	var tlabels: Array = GameState.get_tray_labels()
-	# Bandeja 1: base (también recibe producto intermedio al principio) — alineada con Horno (local x = -3.5)
-	_style_drop_pad(drop_pad, str(tlabels[0]), Color(0.76, 0.52, 0.22), Color(0.38, 0.22, 0.06), rim_mat, GameState.get_base_product())
+	_style_drop_pad(drop_pad, GameState.get_base_product())
 	drop_zone.position = Vector3(-3.5, 0.0, -1.85)
-	product_stack.position = Vector3(-3.5, 0.96, 0.0)
+	product_stack.position = Vector3(-3.5, 1.01, 0.0)
 
 	# Bandeja 2: media — alineada con Glaseadora (local x = 0.0)
-	var gz := _create_extra_drop_zone("DropZoneGlaze", Vector3(0.0, 0.0, -1.85), zone_shape, str(tlabels[1]), Color(0.84, 0.36, 0.58), Color(0.42, 0.10, 0.24), rim_mat, GameState.get_mid_product())
+	var gz := _create_extra_drop_zone("DropZoneGlaze", Vector3(0.0, 0.0, -1.85), zone_shape, GameState.get_mid_product())
 	_drop_zone_glaze = gz["zone"]
 	_drop_pad_glaze = gz["pad"]
 	_stack_glaze = Node3D.new()
 	_stack_glaze.name = "ProductStackGlaze"
-	_stack_glaze.position = Vector3(0.0, 0.96, 0.0)
+	_stack_glaze.position = Vector3(0.0, 1.01, 0.0)
 	add_child(_stack_glaze)
 
 	# Bandeja 3: premium — alineada con Decoradora (local x = +3.5)
-	var pz := _create_extra_drop_zone("DropZonePrem", Vector3(3.5, 0.0, -1.85), zone_shape, str(tlabels[2]), Color(0.56, 0.30, 0.80), Color(0.24, 0.10, 0.42), rim_mat, GameState.get_top_product())
+	var pz := _create_extra_drop_zone("DropZonePrem", Vector3(3.5, 0.0, -1.85), zone_shape, GameState.get_top_product())
 	_drop_zone_prem = pz["zone"]
 	_drop_pad_prem = pz["pad"]
 	_stack_prem = Node3D.new()
 	_stack_prem.name = "ProductStackPrem"
-	_stack_prem.position = Vector3(3.5, 0.96, 0.0)
+	_stack_prem.position = Vector3(3.5, 1.01, 0.0)
 	add_child(_stack_prem)
 
 	# Zona de cobro despejada en el extremo oeste del mostrador (junto al pasillo central).
-	_style_drop_pad(cash_pad, "COBRAR", Color(0.18, 0.72, 0.36), Color(0.10, 0.24, 0.14), rim_mat, "cash_bill")
+	_style_drop_pad(cash_pad, "cash_bill")
 	cash_zone.position = Vector3(-5.85, 0.0, -0.85)
-	cash_stack.position = Vector3(-5.85, 0.08, -0.85)
+	cash_stack.position = Vector3(-5.85, 0.14, -0.85)
 
-	_build_decor()
 	_build_tray_badges()
 	_refresh_upgrade_visuals()
 	if not GameState.pad_purchased.is_connected(_on_counter_pad_purchased):
@@ -193,7 +172,7 @@ func _build_tray_badges() -> void:
 		lbl.name = "TrayBadge_" + str(d[0])
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lbl.font_size = 30
-		lbl.pixel_size = 0.0060
+		lbl.pixel_size = 0.0088
 		lbl.outline_size = 11
 		lbl.outline_modulate = Color(0.10, 0.12, 0.18)
 		lbl.position = d[1]
@@ -221,46 +200,22 @@ func _update_tray_badges(c_simple: int, c_glaze: int, c_prem: int) -> void:
 			lbl.modulate = Color(1.0, 0.96, 0.80)
 
 
-func _style_drop_pad(pad: MeshInstance3D, label_txt: String, fill_col: Color, outline_col: Color, rim_mat: Material, icon_item: String = "cash_bill") -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.38, 0.05, 1.38)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = fill_col
-	mat.roughness = 0.88
-	mat.metallic_specular = 0.06
-	mesh.material = mat
-	pad.mesh = mesh
-	pad.position = Vector3(0.0, 0.120, 0.0)
-	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-	var rim := MeshInstance3D.new()
-	var rim_box := BoxMesh.new()
-	rim_box.size = Vector3(1.52, 0.035, 1.52)
-	rim_box.material = rim_mat
-	rim.mesh = rim_box
-	rim.position = Vector3(0.0, -0.008, 0.0)
-	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pad.add_child(rim)
-
-	var ic_vis: Node3D = GameState.create_item_visual(icon_item, Vector3(0.40, 0.15, 0.40), 0.52)
-	ic_vis.position = Vector3(-0.24, 0.09, -0.24)
-	ic_vis.rotation_degrees = Vector3(22.0, 45.0, 0.0)
-	pad.add_child(ic_vis)
-
-	var lbl := Label3D.new()
-	lbl.font = BrandStyle.font_black()
-	lbl.text = label_txt
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.position = Vector3(0.0, 0.26, -0.58)
-	lbl.font_size = 24
-	lbl.pixel_size = 0.0056
-	lbl.outline_size = 10
-	lbl.modulate = Color(1.0, 1.0, 1.0)
-	lbl.outline_modulate = outline_col
-	pad.add_child(lbl)
+func _style_drop_pad(pad: MeshInstance3D, item: String) -> void:
+	_art.service_tray(pad,item,true,item=="cash_bill")
+	if item == "cash_bill":
+		var label := Label3D.new()
+		label.font = BrandStyle.font_black()
+		label.text = "COBRAR"
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.position = Vector3(0.11,0.28,0.44)
+		label.font_size = 32
+		label.pixel_size = 0.0076
+		label.outline_size = 10
+		label.outline_modulate = Color("185240")
+		pad.add_child(label)
 
 
-func _create_extra_drop_zone(zname: String, pos: Vector3, shape: Shape3D, label_txt: String, fill_col: Color, outline_col: Color, rim_mat: Material, icon_item: String = "cash_bill") -> Dictionary:
+func _create_extra_drop_zone(zname: String, pos: Vector3, shape: Shape3D, icon_item: String) -> Dictionary:
 	var zone := Area3D.new()
 	zone.name = zname
 	zone.position = pos
@@ -270,7 +225,7 @@ func _create_extra_drop_zone(zname: String, pos: Vector3, shape: Shape3D, label_
 	zone.add_child(col)
 	var pad := MeshInstance3D.new()
 	pad.name = "PadMesh"
-	_style_drop_pad(pad, label_txt, fill_col, outline_col, rim_mat, icon_item)
+	_style_drop_pad(pad, icon_item)
 	zone.add_child(pad)
 	zone.body_entered.connect(func(body: Node3D) -> void:
 		if body.is_in_group("player"):
@@ -312,45 +267,6 @@ func _tray_bucket(item_type: String) -> String:
 	if item_type == GameState.get_top_product():
 		return GameState.get_top_product()
 	return GameState.get_base_product()
-
-
-func _build_decor() -> void:
-	var decor := Node3D.new()
-	decor.name = "Decor"
-	add_child(decor)
-
-	var white_mat := StandardMaterial3D.new()
-	white_mat.albedo_color = Color(0.86, 0.82, 0.76)
-	white_mat.albedo_texture = TextureLoader.from_file("res://assets/textures/tex_cream_tile.png")
-	white_mat.uv1_scale = Vector3(2.0, 2.0, 1.0)
-	white_mat.roughness = 0.85
-	white_mat.metallic_specular = 0.14
-
-	var top := MeshInstance3D.new()
-	var top_mesh := BoxMesh.new()
-	top_mesh.size = Vector3(8.75, 0.10, 1.28)
-	top_mesh.material = white_mat
-	top.mesh = top_mesh
-	top.position = Vector3(0.0, 0.91, 0.0)
-	decor.add_child(top)
-
-	# 3 platos/bandejas de color sobre el mostrador para distinguir cada variedad.
-	var tray_defs := [
-		[-3.5, Color(0.95, 0.72, 0.30)],
-		[0.0, Color(0.96, 0.50, 0.68)],
-		[3.5, Color(0.68, 0.44, 0.92)],
-	]
-	for td in tray_defs:
-		var plate := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(1.55, 0.05, 0.92)
-		var pmat := StandardMaterial3D.new()
-		pmat.albedo_color = td[1]
-		pmat.roughness = 0.68
-		pm.material = pmat
-		plate.mesh = pm
-		plate.position = Vector3(float(td[0]), 0.965, 0.0)
-		decor.add_child(plate)
 
 
 func _play_pop_in() -> void:

@@ -9,6 +9,9 @@ const QUALITY_NAMES := ["RÁPIDA", "MEDIA", "ALTA"]
 
 var joystick: Control
 var _top_bar: VBoxContainer = null
+var _carry_gauge: ProgressBar
+var _nav_buttons: Array[Button] = []
+var _brand := preload("res://scripts/world/shop_art.gd").new()
 var _money_panel: PanelContainer = null
 var _money_label: Label
 var _carry_label: Label
@@ -122,7 +125,18 @@ func _build_hud() -> void:
 	_carry_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_carry_label.add_theme_font_size_override("font_size", 20)
 	_carry_label.add_theme_color_override("font_color", BrandStyle.COCOA_SOFT)
-	carry_panel.add_child(_carry_label)
+	var carry_row := HBoxContainer.new()
+	carry_row.add_theme_constant_override("separation",9)
+	carry_panel.add_child(carry_row)
+	carry_row.add_child(_carry_label)
+	_carry_gauge = ProgressBar.new()
+	_carry_gauge.show_percentage = false
+	_carry_gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_carry_gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_carry_gauge.custom_minimum_size = Vector2(65,15)
+	_carry_gauge.add_theme_stylebox_override("background",BrandStyle.button_box(Color("e4c9aa"),Color("ceac89"),8,1))
+	_carry_gauge.add_theme_stylebox_override("fill",BrandStyle.button_box(Color(_brand.accent),Color(_brand.dark),8,1))
+	carry_row.add_child(_carry_gauge)
 
 	_event_pill = PanelContainer.new()
 	_event_pill.visible = false
@@ -145,7 +159,10 @@ func _build_hud() -> void:
 	_dyn_pill.add_child(_dyn_label)
 
 	var menu_btn := Button.new()
-	menu_btn.text = "≡"
+	menu_btn.icon = BrandStyle.get_icon_texture("icon_gear")
+	menu_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_btn.expand_icon = true
+	menu_btn.tooltip_text = "Ajustes"
 	menu_btn.position = Vector2(24.0, 36.0)
 	menu_btn.custom_minimum_size = Vector2(64.0, 64.0)
 	menu_btn.size = Vector2(64.0, 64.0)
@@ -156,7 +173,7 @@ func _build_hud() -> void:
 	map.position = Vector2(101,36)
 	map.custom_minimum_size = Vector2(108,64)
 	map.text = "Mapa"
-	BrandStyle.style_button(map,BrandStyle.STRAWBERRY,BrandStyle.COCOA,Color.WHITE,22,18)
+	BrandStyle.style_button(map,Color("088994" if _brand.ice else _brand.accent),BrandStyle.COCOA,Color.WHITE,22,18)
 	map.pressed.connect(func() -> void:
 		GameState.save_game()
 		get_tree().change_scene_to_file("res://scenes/city_map.tscn")
@@ -174,6 +191,7 @@ func _build_hud() -> void:
 		SoundFX.play_one_shot(self,"tick")
 	)
 	add_child(zoom)
+	_nav_buttons.assign([menu_btn,map,zoom])
 
 	_menu_panel = PanelContainer.new()
 	_menu_panel.position = Vector2(24.0, 110.0)
@@ -312,8 +330,12 @@ func _build_hud() -> void:
 	_tutorial_panel.add_child(banner)
 
 	_tutorial_label = Label.new()
-	_tutorial_label.anchor_left = 0.03
-	_tutorial_label.anchor_right = 0.82
+	var emblem := BrandStyle.make_icon_rect("icon_icecream" if _brand.ice else ("icon_choco" if _brand.royal else "icon_donut"),62)
+	emblem.position = Vector2(17,16)
+	emblem.size = Vector2(62,62)
+	_tutorial_panel.add_child(emblem)
+	_tutorial_label.anchor_left = 0.153
+	_tutorial_label.anchor_right = 0.875
 	_tutorial_label.anchor_top = 0.03
 	_tutorial_label.anchor_bottom = 0.94
 	_tutorial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -327,7 +349,8 @@ func _build_hud() -> void:
 	var close_btn := _make_close_x_button(dismiss_tutorial_banner)
 	close_btn.anchor_left = 0.92
 	close_btn.anchor_right = 0.92
-	close_btn.offset_top = 20
+	close_btn.offset_top = 17
+	close_btn.offset_bottom = 65
 	_tutorial_panel.add_child(close_btn)
 	_menu_panel.z_index = 4
 
@@ -335,7 +358,7 @@ func _build_hud() -> void:
 	add_child(_upgrade_panel)
 	_upgrade_panel.z_index = 8
 
-	# Tarjeta compacta de mini-misión con estilo Bakery Pop (menta + barra dorada)
+	# Objetivo activo y premio.
 	_mission_panel = PanelContainer.new()
 	_mission_panel.anchor_left = 1.0
 	_mission_panel.anchor_right = 1.0
@@ -345,7 +368,7 @@ func _build_hud() -> void:
 	_mission_panel.offset_right = -24.0
 	_mission_panel.offset_top = -126.0
 	_mission_panel.offset_bottom = -36.0
-	var mp_style := BrandStyle.card_box(BrandStyle.MINT, BrandStyle.MINT_DARK, 20, 5)
+	var mp_style := BrandStyle.card_box(BrandStyle.CREAM, BrandStyle.COCOA, 24, 5)
 	mp_style.content_margin_left = 14
 	mp_style.content_margin_right = 14
 	mp_style.content_margin_top = 10
@@ -363,28 +386,29 @@ func _build_hud() -> void:
 
 	_mission_label = Label.new()
 	_mission_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_mission_label.add_theme_font_size_override("font_size", 17)
-	_mission_label.add_theme_color_override("font_color", Color.WHITE)
+	_mission_label.add_theme_font_size_override("font_size", 19)
+	_mission_label.add_theme_color_override("font_color", BrandStyle.COCOA)
+	_mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mission_label.add_theme_color_override("font_outline_color", BrandStyle.MINT_DARK)
-	_mission_label.add_theme_constant_override("outline_size", 3)
+	_mission_label.add_theme_constant_override("outline_size", 0)
 	mh.add_child(_mission_label)
 
 	_mission_reward_label = Label.new()
-	_mission_reward_label.add_theme_font_size_override("font_size", 17)
-	_mission_reward_label.add_theme_color_override("font_color", BrandStyle.GOLD)
+	_mission_reward_label.add_theme_font_size_override("font_size", 20)
+	_mission_reward_label.add_theme_color_override("font_color", Color("067c50"))
 	_mission_reward_label.add_theme_color_override("font_outline_color", BrandStyle.COCOA)
-	_mission_reward_label.add_theme_constant_override("outline_size", 4)
+	_mission_reward_label.add_theme_constant_override("outline_size", 0)
 	mh.add_child(_mission_reward_label)
 
 	_mission_bar = ProgressBar.new()
 	_mission_bar.show_percentage = false
 	_mission_bar.custom_minimum_size = Vector2(0.0, 14.0)
 	var mb_bg := StyleBoxFlat.new()
-	mb_bg.bg_color = BrandStyle.MINT_DARK.darkened(0.18)
+	mb_bg.bg_color = Color("ecd3b8")
 	mb_bg.set_corner_radius_all(7)
 	var mb_fill := StyleBoxFlat.new()
-	mb_fill.bg_color = BrandStyle.GOLD
-	mb_fill.border_color = BrandStyle.GOLD.lightened(0.30)
+	mb_fill.bg_color = Color(_brand.accent)
+	mb_fill.border_color = Color(_brand.light)
 	mb_fill.border_width_top = 3
 	mb_fill.set_corner_radius_all(7)
 	_mission_bar.add_theme_stylebox_override("background", mb_bg)
@@ -488,21 +512,30 @@ func _layout_responsive() -> void:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	if vp.x < 10.0:
 		vp = Vector2(720.0, 1280.0)
+	var safe_top := 0.0
+	var safe_bottom_edge := 0.0
+	if OS.get_name() in ["Android","iOS"]:
+		var safe := DisplayServer.get_display_safe_area()
+		var screen := DisplayServer.screen_get_size()
+		safe_top = safe.position.y*vp.y/screen.y
+		safe_bottom_edge = (screen.y-safe.end.y)*vp.y/screen.y
+	for button in _nav_buttons:
+		button.position.y = 24.0 + safe_top
 	if _top_bar != null:
 		var tb_w: float = clampf(vp.x * 0.42, 198.0, 268.0)
 		_top_bar.offset_right = -18.0
 		_top_bar.offset_left = -18.0 - tb_w
-		_top_bar.offset_top = 24.0
+		_top_bar.offset_top = 24.0 + safe_top
 		_top_bar.offset_bottom = _top_bar.offset_top + _top_bar.get_combined_minimum_size().y
 	if _menu_panel != null:
-		_menu_panel.position = Vector2(18.0, 116.0)
+		_menu_panel.position = Vector2(18.0, 116.0+safe_top)
 		_menu_panel.custom_minimum_size = Vector2(minf(248.0, vp.x - 36.0), 0.0)
 	if _mission_panel != null:
-		var mp_w: float = clampf(vp.x * 0.48, 220.0, 300.0)
+		var mp_w: float = clampf(vp.x * 0.54, 332.0, 392.0)
 		_mission_panel.offset_right = -18.0
 		_mission_panel.offset_left = -18.0 - mp_w
-		_mission_panel.offset_bottom = -24.0
-		_mission_panel.offset_top = -112.0 if vp.x >= 560.0 else -124.0
+		_mission_panel.offset_bottom = -24.0 - safe_bottom_edge
+		_mission_panel.offset_top = -114.0 - safe_bottom_edge
 	if _fishing_panel != null:
 		var fw: float = minf(420.0, vp.x - 28.0)
 		var joy_r: float = clampf(vp.x * 0.115, 62.0, 84.0)
@@ -806,7 +839,9 @@ func update_dynamics_ui(info: Dictionary) -> void:
 
 
 func _on_carry_changed(current_count: int, max_count: int) -> void:
-	_carry_label.text = "Carga: %d/%d" % [current_count, max_count]
+	_carry_label.text = "Carga %d/%d" % [current_count, max_count]
+	_carry_gauge.max_value = max_count
+	_carry_gauge.value = current_count
 
 
 func _set_alerts_suppressed(suppressed: bool) -> void:

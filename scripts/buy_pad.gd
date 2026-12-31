@@ -55,91 +55,56 @@ func _setup_visuals() -> void:
 	collision_shape.shape = shape
 	collision_shape.position = Vector3(0.0, 0.75, 0.0)
 
-	# Borde blanco limpio estilo arcade-idle (elevado sobre el piso y=0.095)
-	var base_box := BoxMesh.new()
-	base_box.size = Vector3(2.24, 0.04, 2.24)
+	# La zona pagable conserva el tamaño de colisión y la lectura en perspectiva.
+	var plate := preload("res://scripts/city/model.gd").new()
+	plate.soft(Vector3.ZERO,Vector3(2.24,0.122,2.24),0.47,"ffffff")
+	base_mesh.mesh = plate.to_mesh()
+	base_mesh.position.y = 0.178
 	_border_mat = StandardMaterial3D.new()
-	_border_mat.albedo_color = Color(0.94, 0.95, 0.97)
-	_border_mat.roughness = 0.85
-	_border_mat.metallic_specular = 0.05
-	base_box.material = _border_mat
-	base_mesh.mesh = base_box
-	base_mesh.position = Vector3(0.0, 0.115, 0.0)
-
-	# Placa interior de color (verde cuando alcanza el dinero, gris pizarra cuando falta)
-	var inner_plate := MeshInstance3D.new()
-	var inner_box := BoxMesh.new()
-	inner_box.size = Vector3(2.04, 0.05, 2.04)
+	base_mesh.material_override = _border_mat
+	var inner := MeshInstance3D.new()
+	inner.mesh = base_mesh.mesh
+	inner.scale = Vector3(0.915,0.66,0.915)
+	inner.position.y = 0.245
 	_plate_mat = StandardMaterial3D.new()
-	_plate_mat.albedo_color = Color(0.18, 0.76, 0.34)
-	_plate_mat.roughness = 0.85
-	_plate_mat.metallic_specular = 0.05
-	inner_box.material = _plate_mat
-	inner_plate.mesh = inner_box
-	inner_plate.position = Vector3(0.0, 0.125, 0.0)
-	add_child(inner_plate)
-
-	# Barra de progreso al pagar
-	var fill_box := BoxMesh.new()
-	fill_box.size = Vector3(2.04, 0.055, 2.04)
-	var fill_mat := StandardMaterial3D.new()
-	fill_mat.albedo_color = Color(0.24, 0.88, 0.42)
-	fill_mat.roughness = 0.80
-	fill_mat.metallic_specular = 0.05
-	fill_box.material = fill_mat
-	fill_mesh.mesh = fill_box
-	fill_mesh.position = Vector3(0.0, 0.130, 0.0)
-
-	# 4 esquinas blancas [  ] en el suelo alrededor de la casilla
-	var corner_mat := StandardMaterial3D.new()
-	corner_mat.albedo_color = Color(0.96, 0.97, 0.99)
-	corner_mat.roughness = 0.85
-	corner_mat.metallic_specular = 0.05
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			var bar_x := MeshInstance3D.new()
-			var bx_mesh := BoxMesh.new()
-			bx_mesh.size = Vector3(0.42, 0.04, 0.08)
-			bx_mesh.material = corner_mat
-			bar_x.mesh = bx_mesh
-			bar_x.position = Vector3(sx * 1.05, 0.120, sz * 1.24)
-			add_child(bar_x)
-
-			var bar_z := MeshInstance3D.new()
-			var bz_mesh := BoxMesh.new()
-			bz_mesh.size = Vector3(0.08, 0.04, 0.42)
-			bz_mesh.material = corner_mat
-			bar_z.mesh = bz_mesh
-			bar_z.position = Vector3(sx * 1.24, 0.120, sz * 1.05)
-			add_child(bar_z)
-
-	# Textos e icono de billete planos pegados al suelo, orientados a la cámara isométrica (-90, 45, 0)
-	var bill_icon: Node3D = GameState.create_item_visual("cash_bill", Vector3(0.42, 0.10, 0.24), 0.50)
-	bill_icon.position = Vector3(-0.32, 0.18, 0.42)
-	bill_icon.rotation_degrees = Vector3(0.0, 45.0, 0.0)
-	add_child(bill_icon)
-
+	inner.material_override = _plate_mat
+	add_child(inner)
+	var progress := StandardMaterial3D.new()
+	progress.albedo_color = Color("91f16a")
+	fill_mesh.mesh = base_mesh.mesh
+	fill_mesh.material_override = progress
+	fill_mesh.position.y = 0.245
+	for part in [base_mesh,inner,fill_mesh]:
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	preload("res://scripts/world/shop_art.gd").shadow(self, Vector2(3.73,3.62))
+	var coin := preload("res://scripts/city/model.gd").new()
+	coin.tube(Vector3.ZERO,0.208,0.083,"b76220",1,Vector3.ZERO,18)
+	coin.tube(Vector3.UP*0.038,0.192,0.053,"ffbe24",1,Vector3.ZERO,18)
+	coin.ring(Vector3.UP*0.069,0.154,0.017,"ffef77")
+	coin.box(Vector3.UP*0.075,Vector3(0.057,0.02,0.173),"ffffa8")
+	var token := coin.build(self,"Moneda",Vector3(-0.252,0.415,0.641))
+	token.rotation_degrees = Vector3(0,45,0)
 	title_label.font = BrandStyle.font_black()
 	title_label.rotation_degrees = Vector3(-65.0, 45.0, 0.0)
-	title_label.position = Vector3(-0.24, 0.292, -0.24)
+	title_label.position = Vector3(-0.204, 0.392, -0.204)
 	title_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	title_label.no_depth_test = false
 	title_label.font_size = 34
 	title_label.pixel_size = 0.0072
 	title_label.outline_size = 12
 	title_label.modulate = Color(1.0, 1.0, 1.0)
-	title_label.outline_modulate = Color(0.10, 0.14, 0.22)
+	title_label.outline_modulate = Color("373146")
 
 	price_label.font = BrandStyle.font_black()
 	price_label.rotation_degrees = Vector3(-65.0, 45.0, 0.0)
-	price_label.position = Vector3(0.28, 0.292, 0.22)
+	price_label.position = Vector3(0.373, 0.414, 0.047)
 	price_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	price_label.no_depth_test = false
 	price_label.font_size = 50
-	price_label.pixel_size = 0.0072
+	price_label.pixel_size = 0.008
 	price_label.outline_size = 14
 	price_label.modulate = Color(0.98, 0.96, 0.55)
-	price_label.outline_modulate = Color(0.10, 0.14, 0.22)
+	price_label.outline_modulate = Color("373146")
 
 	_apply_pad_appearance()
 	_refresh_ui()
@@ -159,7 +124,7 @@ func _apply_pad_appearance() -> void:
 			_border_mat.albedo_color = Color(0.94, 0.95, 0.97)
 	title_label.text = str(pad_data.get("title", "COMPRAR")).to_upper()
 	var width := title_label.font.get_string_size(title_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title_label.font_size).x
-	title_label.pixel_size = minf(0.0095,2.68/maxf(1,width))
+	title_label.pixel_size = minf(0.0095,2.12/maxf(1,width))
 	_update_affordability_color()
 
 
@@ -172,9 +137,9 @@ func _update_affordability_color() -> void:
 		return
 	var remaining: int = maxi(0, _total_price - _paid)
 	if GameState.money >= remaining:
-		_plate_mat.albedo_color = Color(0.16, 0.78, 0.32)
+		_plate_mat.albedo_color = Color("00c184")
 	else:
-		_plate_mat.albedo_color = Color(0.36, 0.35, 0.34)
+		_plate_mat.albedo_color = Color("67596e")
 
 
 func _play_pop_in() -> void:
