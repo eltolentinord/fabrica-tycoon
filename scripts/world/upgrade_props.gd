@@ -151,31 +151,31 @@ func _resolve_prop_spec(pad_id: String, theme: String, is_choco: bool) -> Dictio
 	# EspressoBar/GoldenTrophy ya los construye main.gd; aquí cubrimos TODO el resto de compras.
 	match pad_id:
 		"pad_upg_carry":
-			var p := Vector3(-10.8, 0.0, 3.8) if is_choco else Vector3(-10.25, 0.0, 4.4)
+			var p := Vector3(-11.09, 0.0, 4.44) if is_choco else Vector3(-10.25, 0.0, 4.4)
 			var l := "HIELERA+" if theme == "strawberry" else ("COFRE+" if theme == "cacao" else "BANDEJA+")
 			return {"kind": "carry_rack", "pos": p, "rot_y": 90.0, "label": l, "label_y": 1.65}
 		"pad_upg_speed":
 			var p := Vector3(-2.6, 0.092, 0.8) if is_choco else (Vector3(-1.2, 0.092, 1.35) if theme == "strawberry" else Vector3(-2.6, 0.092, 0.2))
 			return {"kind": "speed_mat", "pos": p, "rot_y": 0.0, "label": ""}
 		"pad_upg_value":
-			var p := Vector3(1.6, 0.0, 5.2) if is_choco else Vector3(10.0, 0.0, 3.85)
+			var p := Vector3(11.71, 0.0, 4.53) if is_choco else Vector3(10.56, 0.0, 3.56)
 			return {"kind": "recipe_lectern", "pos": p, "rot_y": 0.0, "label": "RECETA+", "label_y": 1.85}
 		"pad_upg_marketing":
-			var p := Vector3(11.3, 0.0, 7.8) if is_choco else Vector3(10.95, 0.0, 8.05)
+			var p := Vector3(13.39, 0.0, 6.98) if is_choco else Vector3(12.45, 0.0, 7.34)
 			var l := "NEÓN POP" if theme == "strawberry" else ("PRENSA VIP" if theme == "cacao" else "ABIERTO VIP")
 			return {"kind": "neon_sign", "pos": p, "rot_y": 0.0, "label": l}
 		"pad_upg_turbo_ovens", "pad_h_turbocool", "pad_c_turbine":
-			var p := Vector3(-5.8, 0.0, -9.05) if is_choco else Vector3(-5.4, 0.0, -6.40)
+			var p := Vector3(-5.48, 0.0, -8.18) if is_choco else Vector3(-5.4, 0.0, -6.40)
 			var l := "FRÍO TURBO" if theme == "strawberry" else ("TURBINA" if theme == "cacao" else "TURBO")
 			return {"kind": "turbo_unit", "pos": p, "rot_y": 0.0, "label": l, "label_y": 2.20}
 		"pad_prod_double_bake", "pad_h_double_scoop", "pad_c_double_mold":
-			var p := Vector3(5.6, 0.0, -9.05) if is_choco else Vector3(0.4, 0.0, -6.38)
+			var p := Vector3(5.69, 0.0, -8.19) if is_choco else Vector3(0.4, 0.0, -6.38)
 			return {"kind": "double_mold", "pos": p, "rot_y": 0.0, "label": "DOBLE ×2", "label_y": 1.95}
 		"pad_prod_lubrication", "pad_h_steel_blades", "pad_c_diamond_gears":
 			var p := Vector3(11.6, 0.0, -6.6) if is_choco else Vector3(10.22, 0.0, -4.8)
 			return {"kind": "lube_station", "pos": p, "rot_y": -90.0, "label": "MANT.-45%", "label_y": 1.85}
 		"pad_prod_xxl_trays", "pad_h_xxl_hoppers", "pad_c_vault_trays":
-			var p := Vector3(-8.8, 0.0, -9.05) if is_choco else Vector3(-8.9, 0.0, -6.36)
+			var p := Vector3(-10.49, 0.0, -8.249) if is_choco else Vector3(-8.9, 0.0, -6.36)
 			return {"kind": "xxl_shelf", "pos": p, "rot_y": 0.0, "label": "STOCK XXL", "label_y": 2.38}
 		"pad_prod_super_motors":
 			return {"kind": "turbo_unit", "pos": Vector3(5.6, 0.0, -6.40), "rot_y": 0.0, "label": "MOTOR II", "label_y": 2.20}
@@ -186,19 +186,19 @@ func _resolve_prop_spec(pad_id: String, theme: String, is_choco: bool) -> Dictio
 			var p := Vector3(11.6, 0.0, 0.4) if is_choco else Vector3(10.22, 0.0, 0.1)
 			return {"kind": "cart_dock", "pos": p, "rot_y": -90.0, "label": "EQUIPO+", "label_y": 1.78}
 		"pad_prod_fast_harvest", "pad_h_vacuum_pro", "pad_c_shaker_pro":
-			var p := Vector3(-11.0, 0.0, -5.6) if is_choco else Vector3(-10.45, 0.0, -5.85)
+			var p := Vector3(-11.25, 0.0, -6.47) if is_choco else Vector3(-10.45, 0.0, -5.85)
 			var l := "CAÑA PRO" if theme == "strawberry" else ("CACAO PRO" if theme == "cacao" else "CORTE PRO")
 			return {"kind": "harvest_rack", "pos": p, "rot_y": 90.0, "label": l, "label_y": 1.92}
 		"pad_prod_super_counter", "pad_h_mega_case", "pad_c_grand_display":
-			var p := Vector3(9.8, 0.0, 5.75) if is_choco else Vector3(10.15, 0.0, 5.75)
+			var p := Vector3(11.42, 0.0, 6.01) if is_choco else Vector3(10.15, 0.0, 5.75)
 			return {"kind": "super_case", "pos": p, "rot_y": 0.0, "label": "VITRINA+", "label_y": 1.90}
 		"pad_upg_vip_tips", "pad_h_vip_tips", "pad_c_gold_tips":
-			var p := Vector3(1.6, 0.0, 6.2) if is_choco else Vector3(0.45, 0.0, 6.15)
+			var p := Vector3(1.025, 0.0, 6.74) if is_choco else Vector3(0.45, 0.0, 6.15)
 			return {"kind": "vip_tip_jar", "pos": p, "rot_y": 0.0, "label": "TIP VIP", "label_y": 1.78}
 		"pad_upg_golden_tools":
 			return {"kind": "player_pro", "pos": Vector3(-10.25, 0.0, -0.45), "rot_y": 90.0, "label": "PRO", "label_y": 2.05}
 		"pad_prod_triple_line", "pad_h_triple_scoop", "pad_c_triple_mold":
-			var p := Vector3(0.0, 0.0, -9.2) if is_choco else Vector3(0.0, 0.0, -6.55)
+			var p := Vector3(0.386, 0.0, -8.42) if is_choco else Vector3(3.491, 0.0, -6.09)
 			return {"kind": "triple_arch", "pos": p, "rot_y": 0.0, "label": "LÍNEA ×3"}
 		"pad_prod_overclock_247":
 			return {"kind": "overclock_arch", "pos": Vector3(0.0, 0.0, -6.58), "rot_y": 0.0, "label": "24/7"}

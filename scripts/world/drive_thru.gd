@@ -9,7 +9,7 @@ const CAR_SCRIPT := preload("res://scripts/world/car.gd")
 const WINDOW_POS := Vector3(11.6, 0.0, 10.6)
 const DROP_POS := Vector3(10.6, 0.0, 8.90)
 const CASH_POS := Vector3(13.15, 0.0, 8.90)
-const DROP_RADIUS := 2.60
+const DROP_RADIUS := 1.13
 const CASH_RADIUS := 2.60
 const LANE_Z := 12.25
 const ROAD_IN_Z := 14.50
@@ -19,6 +19,8 @@ var _player: Node3D = null
 var _cars: Array[Dictionary] = []
 var _spawn_cd: float = 0.25
 var _serve_cd: float = 0.0
+var stock: Array[String] = []
+var _stock_label: Label3D
 var _pending_cash: int = 0
 var _cash_pitch_step: int = 0
 var _cash_pitch_idle: float = 0.0
@@ -102,6 +104,7 @@ func _build_booth(play_pop: bool) -> void:
 	_drop_plate = _box(self, Vector3(1.85, 0.05, 1.65), DROP_POS + Vector3(0.0, 0.075, 0.0), m_drop)
 	_drop_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var dlbl := Label3D.new()
+	_stock_label = dlbl
 	dlbl.font = BrandStyle.font_black()
 	dlbl.text = "AUTOS"
 	dlbl.rotation_degrees = Vector3(-90.0, 45.0, 0.0)
@@ -220,8 +223,12 @@ func _process(delta: float) -> void:
 	# Interacción automática fluida del jugador con la ventanilla y el dinero
 	if _player != null and is_instance_valid(_player):
 		var ppos: Vector3 = _player.global_position
-		if lead_found and _serve_cd <= 0.0 and Vector2(ppos.x - DROP_POS.x, ppos.z - DROP_POS.z).length() <= DROP_RADIUS:
-			_try_serve_from_player()
+		if not _player.carried_items.is_empty() and Vector2(ppos.x - DROP_POS.x, ppos.z - DROP_POS.z).length() <= DROP_RADIUS:
+			_receive_order_stock()
+		if lead_found and _serve_cd <= 0.0 and not stock.is_empty():
+			_serve_cd = 0.14
+			_deliver_one_to_lead(stock.pop_back(), DROP_POS + Vector3.UP*0.42)
+			refresh_stock()
 		if _pending_cash > 0 and Vector2(ppos.x - CASH_POS.x, ppos.z - CASH_POS.z).length() <= CASH_RADIUS:
 			_collect_cash()
 
@@ -255,18 +262,18 @@ func _try_spawn_car() -> void:
 	car_n.call("dispatch", start_pos, path, target_slot, Vector3(stop_x, 0.075, LANE_Z), Vector3(-28.0, 0.075, ROAD_OUT_Z))
 
 
-func _try_serve_from_player() -> void:
-	var lead: Dictionary = get_lead_waiting_car()
-	if lead.is_empty() or _player == null:
+func _receive_order_stock() -> void:
+	var item: String = _player.carried_items.front()
+	if item not in [GameState.get_top_product(),GameState.get_mid_product(),GameState.get_base_product()]:
 		return
-	var sell_opts := [GameState.get_top_product(), GameState.get_mid_product(), GameState.get_base_product()]
-	for it in sell_opts:
-		if it != "" and _player.call("has_item", it):
-			var taken: String = str(_player.call("take_item", it))
-			if taken != "":
-				_serve_cd = 0.14
-				_deliver_one_to_lead(taken, _player.global_position + Vector3(0.0, 1.15, 0.0))
-				return
+	for i in _player.unload(item,DROP_POS+Vector3.UP*0.27):
+		stock.append(item)
+	refresh_stock()
+	SoundFX.play_one_shot(self,"drop",1.04,-3.0)
+
+
+func refresh_stock() -> void:
+	_stock_label.text = "AUTOS ×%d" % stock.size() if not stock.is_empty() else "AUTOS"
 
 
 func _deliver_one_to_lead(item_type: String, from_pos: Vector3) -> void:

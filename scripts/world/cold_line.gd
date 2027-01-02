@@ -19,6 +19,10 @@ static func create(id: String) -> Node3D:
 		m.box(Vector3(0.76,0.72,0.16*i-0.24),Vector3(0.055,0.23,0.087),STEEL)
 	for i in 3:
 		m.tube(Vector3(i*0.24-0.24,0.72,0.72),0.079,0.066,["ffbf35","6ef092",CREAM][i],1,Vector3(PI/2,0,0))
+	if id == "strawberry_juicer":
+		_juicer(root,m)
+		m.build(root,"Exprimidor")
+		return root
 	m.soft(Vector3(0,1.31,-0.51),Vector3(1.02,1.39,0.32),0.226,tint)
 	m.soft(Vector3(0,1.95,-0.14),Vector3(1.48,0.23,1.08),0.226,CREAM)
 	m.soft(Vector3(0,2.11,-0.14),Vector3(1.36,0.14,0.96),0.226,tint)
@@ -60,3 +64,30 @@ static func create(id: String) -> Node3D:
 			m.ball(Vector3((i-1)*0.357,2.281,-0.164),Vector3.ONE*0.415,[ROSE,CREAM,"b787e1"][i])
 	m.build(root,"Chasis")
 	return root
+
+
+static func _juicer(root: Node3D,m: Model) -> void:
+	var side_axis := Vector3(0,0,PI/2)
+	m.soft(Vector3(0,1.043,0),Vector3(1.64,0.304,1.48),0.247,AQUA)
+	m.tube(Vector3(0,1.412,0),0.412,0.642,CREAM,1.964)
+	m.ring(Vector3.UP*1.737,0.806,0.071,ROSE)
+	m.tube(Vector3.UP*1.721,0.762,0.046,DARK)
+	var fruit := Model.new()
+	for i in 8:
+		var t := Vector3(cos(i*2.528)*0.479,0.226+0.119*(i%2),sin(i*2.528)*0.479)
+		fruit.ball(t,Vector3(0.389,0.476,0.344),"fb4365",Vector3(0,-i*2.528,0.4))
+		fruit.tube(t+Vector3.UP*0.193,0.157,0.116,"60cf75",0.36)
+		fruit.ball(t+Vector3(0.064,0.036,0.16),Vector3.ONE*0.063,CREAM)
+	fruit.build(root,"HopperBerries",Vector3.UP*1.62)
+	var gear := Model.new()
+	gear.tube(Vector3.ZERO,0.363,0.17,STEEL,1,side_axis)
+	gear.tube(Vector3.RIGHT*0.094,0.28,0.114,CREAM,1,side_axis)
+	for i in 4:
+		gear.box(Vector3.RIGHT*0.166,Vector3(0.06,0.514,0.072),AQUA,Vector3(i*PI/4,0,0))
+	gear.ball(Vector3(0.25,0.18,0),Vector3.ONE*0.175,ROSE)
+	gear.build(root,"CrankWheel",Vector3(0.803,1.04,0))
+	var roll := Model.new()
+	roll.tube(Vector3.ZERO,0.134,1.14,ROSE,1,side_axis)
+	for i in 5:
+		roll.box(Vector3(0,0.139*cos(i*TAU/5),0.139*sin(i*TAU/5)),Vector3(1.077,0.059,0.069),CREAM)
+	roll.build(root,"RollerPress",Vector3(0,1.096,0.725))

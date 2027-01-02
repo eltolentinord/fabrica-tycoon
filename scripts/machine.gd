@@ -157,7 +157,7 @@ func _setup_visuals() -> void:
 	body_mesh.mesh = null
 	body_mesh.position = Vector3.ZERO
 
-	var model := _instantiate_model()
+	var model := preload("res://scripts/world/appliances.gd").create(str(pending_data.get("model","")))
 	if model != null:
 		_art.station(self,str(pending_data.get("model","")))
 		model.position.y = 0.413 if _art.royal else (0.205 if _art.ice else 0.067)
@@ -426,24 +426,6 @@ func _set_body_color(col: Color) -> void:
 
 ## --- Modelo, acentos de color y baliza -------------------------------------
 
-func _model_path() -> String:
-	var model_id: String = str(pending_data.get("model", ""))
-	if model_id == "":
-		return "res://assets/models/machine.glb"
-	if not model_id.ends_with(".glb"):
-		model_id += ".glb"
-	return "res://assets/models/" + model_id
-
-
-func _instantiate_model() -> Node3D:
-	var id := str(pending_data.get("model",""))
-	if GameState.current_branch_id == "donuts_1" and id in ["corn_grinder","oven","glazer","decorator"]:
-		return preload("res://scripts/world/bakery_line.gd").new().create(id)
-	if GameState.current_branch_id == "donuts_2" and pending_data.get("model","") in ["oven","decorator","glazer"]:
-		return preload("res://scripts/world/cold_line.gd").create(str(pending_data.model))
-	return GameState.model(_model_path())
-
-
 func _collect_meshes(root: Node, out: Array[MeshInstance3D]) -> void:
 	if root is MeshInstance3D:
 		out.append(root)
@@ -569,7 +551,7 @@ func _animate_custom_machine_parts(delta: float) -> void:
 	if hcorn != null:
 		hcorn.position.y = 1.12 + absf(sin(_blink_t * 14.0)) * 0.10
 		hcorn.rotate_y(delta * 3.2)
-	# Animaciones propias de strawberry_juicer.glb (Heladería Pop)
+	# Exprimidor de Heladería Pop
 	var crank_wheel := _anim_parts.get("CrankWheel") as Node3D
 	if crank_wheel != null:
 		crank_wheel.rotate_x(delta * 5.2)
@@ -583,14 +565,14 @@ func _animate_custom_machine_parts(delta: float) -> void:
 	var pulp_drop := _anim_parts.get("PulpDrop") as Node3D
 	if pulp_drop != null:
 		pulp_drop.position.y = 0.16 - fposmod(_blink_t * 1.4, 0.24)
-	# Animaciones propias de cacao_roaster.glb (Chocolatería Real)
+	# Tostador de la Chocolatería Real
 	var rdrum := _anim_parts.get("RoasterDrum") as Node3D
 	if rdrum != null:
 		rdrum.rotate_x(delta * 2.8)
 	var fmat := _anim_parts.get("FireGlowMat") as StandardMaterial3D
 	if fmat != null:
 		fmat.emission_energy_multiplier = 1.6 + sin(_blink_t * 9.0) * 0.65
-	# Animaciones propias de choco_bar_press.glb / choco_truffle_wheel.glb / choco_gift_atelier.glb
+	# Prensa, rueda de bombones y brazo de empaquetado
 	var press_head := _anim_parts.get("PressHead") as Node3D
 	if press_head != null:
 		press_head.position.y = 0.80 + absf(sin(_blink_t * 3.4)) * 0.28
@@ -789,11 +771,9 @@ func _repair_complete() -> void:
 
 
 func _count_input(item_type: String) -> int:
-	var count: int = 0
-	for it in input_items:
-		if it == item_type:
-			count += 1
-	return count
+	if inputs.size() == 1 and inputs.has(item_type):
+		return input_items.size()
+	return input_items.count(item_type)
 
 
 func _handle_player_transfers(delta: float) -> void:
@@ -807,24 +787,13 @@ func _handle_player_transfers(delta: float) -> void:
 	_transfer_timer = 0.07
 
 	if _player_in_input != null and not inputs.is_empty():
-		for item_type in inputs.keys():
-			if can_accept(item_type) and _player_in_input.has_method("has_item") and _player_in_input.has_item(item_type):
-				var taken: String = _player_in_input.take_item(item_type)
-				if taken != "":
-					GameState.spawn_item_arc(
-						get_parent(),
-						taken,
-						_player_in_input.global_position + Vector3(0.0, 1.1, 0.0),
-						input_stack.global_position + Vector3(0.0, 0.25, 0.0),
-						0.22
-					)
-					input_items.append(taken)
-					_rebuild_stack(input_stack, input_items)
-					if _sfx_transfer_cd <= 0.0:
-						_sfx_transfer_cd = 0.14
-						_play_sfx("drop", randf_range(0.92, 1.08), -5.0)
-					_bounce_pad(input_pad)
-				break
+		for item_type in inputs:
+			var n: int = _player_in_input.unload(item_type,input_stack.global_position + Vector3.UP*0.3)
+			if n > 0:
+				add_input_item(item_type,n)
+				_play_sfx("drop",randf_range(0.92,1.08),-5.0)
+				_bounce_pad(input_pad)
+				return
 
 	if _player_in_output != null and can_take_output() and output_type != "" and (infinite_source or output_items.size() > 0):
 		if _player_in_output.has_method("can_pick_up") and _player_in_output.can_pick_up(output_type):
@@ -869,7 +838,7 @@ func _consume_inputs() -> void:
 	for item_type in inputs.keys():
 		var remaining: int = int(inputs[item_type])
 		while remaining > 0:
-			var idx: int = input_items.find(item_type)
+			var idx: int = input_items.rfind(item_type)
 			if idx == -1:
 				break
 			input_items.remove_at(idx)
@@ -1233,7 +1202,24 @@ func _spawn_pop_text(txt: String, col: Color, world_pos: Vector3) -> void:
 
 
 func _rebuild_stack(container: Node3D, items: Array[String]) -> void:
-	ItemStack.tray(container, items, 40, 0.48)
+	const DISPLAY_LIMIT := 8
+	ItemStack.tray(container, items, DISPLAY_LIMIT, 0.48)
+	var count := container.get_node_or_null("Cantidad") as Label3D
+	if items.size() > DISPLAY_LIMIT:
+		if not count:
+			count = Label3D.new()
+			count.name = "Cantidad"
+			count.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			count.position = Vector3(0,0.96,0)
+			count.font_size = 40
+			count.pixel_size = 0.0065
+			count.outline_size = 12
+			count.outline_modulate = Color("422641")
+			container.add_child(count)
+		count.text = "×%d" % items.size()
+		count.show()
+	elif count:
+		count.hide()
 	var pad := input_pad if container == input_stack else output_pad
 	var sample := pad.get_node_or_null("Muestra") as Node3D
 	if sample:
@@ -1254,13 +1240,20 @@ func needs_item(item_type: String) -> bool:
 
 
 func can_accept(item_type: String) -> bool:
-	return inputs.has(item_type) and input_items.size() < (max_input + GameState.machine_cap_bonus + GameState.get_machine_cap_bonus(machine_id))
+	return inputs.has(item_type)
 
 
-func add_input_item(item_type: String) -> bool:
-	if not can_accept(item_type):
+## El objetivo de reposición limita los viajes automáticos. Toda entrega ya
+## recogida entra en la reserva incluso si otro personaje se adelantó.
+func wants_delivery(item_type: String) -> bool:
+	return can_accept(item_type) and input_items.size() < max_input + GameState.machine_cap_bonus + GameState.get_machine_cap_bonus(machine_id)
+
+
+func add_input_item(item_type: String, amount := 1) -> bool:
+	if amount < 1 or not can_accept(item_type):
 		return false
-	input_items.append(item_type)
+	for i in amount:
+		input_items.append(item_type)
 	_rebuild_stack(input_stack, input_items)
 	return true
 

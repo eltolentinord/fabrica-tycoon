@@ -2,12 +2,18 @@ extends RefCounted
 ## Solo datos JSON. Las rutas de los actores y los objetos 3D se reconstruyen al entrar.
 static func capture(shop: Node) -> Dictionary:
 	var state := {"player":shop.player.carried_items.duplicate(),"workers":{},"line":{}}
+	if shop._plantation.has_method("cargo_state"):
+		state["cargo"] = shop._plantation.cargo_state()
 	if shop._dining_tables:
 		var tips := []
 		for table in shop._dining_tables._tables:
 			tips.append(table.tip)
 		state["tips"] = tips
-	if shop._drive_thru: state["drive_cash"] = shop._drive_thru._pending_cash
+	if shop._branch_dynamics._vault_node:
+		state["contract"] = shop._branch_dynamics.contract_state()
+	if shop._drive_thru:
+		state["drive_cash"] = shop._drive_thru._pending_cash
+		state["drive_stock"] = shop._drive_thru.stock.duplicate()
 	if shop.counter:
 		state["stock"] = shop.counter.stored_items.duplicate()
 	for helper in shop._helpers:
@@ -21,15 +27,20 @@ static func capture(shop: Node) -> Dictionary:
 
 static func restore(shop: Node, state: Dictionary) -> void:
 	if state.is_empty(): return
+	if shop._plantation.has_method("restore_cargo"):
+		shop._plantation.restore_cargo(state.get("cargo",{}))
 	if shop._dining_tables:
 		var tips: Array = state.get("tips", [])
 		for i in mini(tips.size(), shop._dining_tables._tables.size()):
 			if int(tips[i]) > 0:
 				shop._dining_tables.finish_dining_with_tip(i, int(tips[i]))
+	shop._branch_dynamics.restore_contract(state.get("contract",{}))
 	shop.player.carried_items.assign(state.get("player",[]))
 	if shop._drive_thru:
 		shop._drive_thru._pending_cash = int(state.get("drive_cash",0))
 		shop._drive_thru._rebuild_cash_stack()
+		shop._drive_thru.stock.assign(state.get("drive_stock",[]))
+		shop._drive_thru.refresh_stock()
 	if shop.counter:
 		shop.counter.stored_items.assign(state.get("stock",[]))
 		shop.counter._rebuild_product_stack()

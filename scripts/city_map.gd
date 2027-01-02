@@ -55,9 +55,13 @@ func _refresh() -> void:
 		var tier := 0
 		if GameState.is_branch_unlocked(bid):
 			var snapshot := GameState.branch_view(bid)
+			var bought: Array = snapshot.get("purchased_pads",[])
 			tier = 1
-			if "pad_renovation" in snapshot.get("purchased_pads",[]): tier = 2
-			if Economy.level(snapshot)>=11: tier = 3
+			for pad in ["pad_counter","pad_oven","pad_renovation","pad_glazer","pad_decorator"]:
+				if pad in bought:
+					tier += 1
+			if tier == 6 and Economy.level(snapshot)>=11:
+				tier = 7
 		district.set_tier(i,tier,ui.is_node_ready())
 
 func _layout() -> void:

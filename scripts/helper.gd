@@ -421,7 +421,7 @@ func _pick_next_task() -> void:
 					_target_pos = _dining_ref.call("get_seat_position", di) + Vector3(0.45, 0.0, 0.0)
 			return
 		var harvest_it: String = GameState.get_harvest_item()
-		if harvest_it in role_items and _plantation_ref != null and _plantation_ref.has_method("get_nearest_ripe_plant_index"):
+		if harvest_it in role_items and _needs_restock(harvest_it) and _plantation_ref != null and _plantation_ref.has_method("get_nearest_ripe_plant_index"):
 			var pidx: int = _plantation_ref.get_nearest_ripe_plant_index(global_position)
 			if pidx >= 0:
 				_target_plant_idx = pidx
@@ -446,6 +446,16 @@ func _pick_next_task() -> void:
 				_target_pos = _target_node.input_zone.global_position
 
 
+func _needs_restock(item: String) -> bool:
+	if is_instance_valid(_counter_ref) and _counter_ref.wants_delivery(item):
+		return true
+	if role_mode != "counter":
+		for m in _machines_ref:
+			if is_instance_valid(m) and m.wants_delivery(item):
+				return true
+	return false
+
+
 func _find_best_pickup_machine() -> Node3D:
 	var needs_flour := false
 	var needs_dough := false
@@ -463,6 +473,8 @@ func _find_best_pickup_machine() -> Node3D:
 		if not is_instance_valid(m) or (not m.infinite_source and m.output_items.is_empty()):
 			continue
 		if not role_items.is_empty() and not (m.output_type in role_items):
+			continue
+		if not m.can_take_output() or not _needs_restock(m.output_type):
 			continue
 		var score: float = 10.0 if m.infinite_source else float(m.output_items.size())
 		score -= global_position.distance_to(m.global_position) * 0.22
@@ -504,7 +516,7 @@ func _find_delivery_target(item_type: String) -> Node3D:
 			if _counter_ref.get_stock_count(base_prod) < 3:
 				return _counter_ref
 		var need_m: Node3D = null
-		var min_in: int = 3
+		var min_in: int = 3 if _counter_ref == null or _counter_ref.wants_delivery(item_type) else 1000000
 		for m in _machines_ref:
 			if is_instance_valid(m) and m.has_method("can_accept") and m.can_accept(item_type):
 				if m.input_items.size() < min_in:

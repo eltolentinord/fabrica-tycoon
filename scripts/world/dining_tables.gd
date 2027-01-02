@@ -18,7 +18,12 @@ func setup(player_ref: Node3D) -> void:
 	_sfx = AudioStreamPlayer.new()
 	_sfx.bus = "SFX"
 	add_child(_sfx)
-	_tables.clear()
+	if GameState.is_pad_purchased("pad_counter"):
+		_open_cafe(false)
+	GameState.pad_purchased.connect(_on_pad_purchased)
+
+
+func _open_cafe(animate: bool) -> void:
 	var raw_centers: Array = GameState.get_branch_meta().get("table_centers", [])
 	var centers: Array[Vector3] = []
 	if raw_centers.size() >= 2:
@@ -30,10 +35,8 @@ func setup(player_ref: Node3D) -> void:
 			centers.append(c0)
 	base_count = centers.size()
 	for c in centers:
-		_add_table_entry(c, false)
+		_add_table_entry(c, animate)
 	_refresh_tip_visuals()
-	if not GameState.pad_purchased.is_connected(_on_pad_purchased):
-		GameState.pad_purchased.connect(_on_pad_purchased)
 
 
 # Los identificadores 3 y 4 de las partidas antiguas designan dos ampliaciones.
@@ -102,7 +105,10 @@ func _add_table_entry(c: Vector3, play_pop: bool) -> void:
 	})
 
 
-func _on_pad_purchased(_pd: Dictionary) -> void:
+func _on_pad_purchased(pad: Dictionary) -> void:
+	if pad.id == "pad_counter" and _tables.is_empty():
+		_open_cafe(true)
+		return
 	_refresh_tip_visuals()
 
 

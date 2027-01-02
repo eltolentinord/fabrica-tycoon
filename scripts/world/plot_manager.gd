@@ -1,8 +1,6 @@
 class_name PlotManager
 extends Node3D
-## Gestiona Local 1 (Fábrica de Donas) importado desde local_1.glb:
-## estados (hidden, locked_visible, pad_visible, built), revelado animado,
-## apertura de puertas, colisiones y consultas de slots/anclajes.
+## Mantiene los anclajes históricos, el entorno exterior y la ampliación del edificio.
 
 const TextureLoader := preload("res://scripts/utils/texture_loader.gd")
 
@@ -49,10 +47,19 @@ func _load_local() -> void:
 		root = _create_placeholder_local()
 	root.name = "Local_1"
 	add_child(root)
+	_remove_imported_walls(root)
 	_register_nodes(root)
 	_disable_ground_shadows(root)
 	_convert_runtime_colliders(root)
 	_build_storefront_refresh()
+
+
+func _remove_imported_walls(root: Node3D) -> void:
+	# El importador también puede convertir -colonly en cuerpos reales. Ocultar
+	# el GLB no impide que esos cuerpos corten las salas de la planta nueva.
+	for body in root.find_children("*","StaticBody3D",true,false):
+		if not "Floor" in body.name:
+			body.free()
 
 
 func _disable_ground_shadows(root: Node) -> void:
@@ -82,7 +89,6 @@ func _build_storefront_refresh() -> void:
 	refresh.name = "Storefront_Refresh"
 	add_child(refresh)
 
-	_build_refined_walls(refresh)
 	_build_outer_ground_extension(refresh)
 	_build_bakery_details(refresh)
 	_field_gateway(refresh)
@@ -96,6 +102,7 @@ func _field_gateway(parent: Node3D) -> void:
 	var accent := "13b6b8" if ice else "ec3768"
 	var vanilla := "fff0cb"
 	for side in [-1,1]:
+		m.soft(Vector3(0,1.34,side*1.75),Vector3(0.38,2.61,0.38),0.1,accent)
 		for y in [0.28,1.76,2.31]:
 			m.box(Vector3(0,y,side*1.75),Vector3(0.46,0.17,0.46),vanilla if y!=1.76 else accent)
 		m.box(Vector3(0.25,1.99,side*1.75),Vector3(0.23,0.32,0.28),"ffe091")
@@ -277,131 +284,7 @@ func _add_exterior_bench(parent: Node3D, pos: Vector3, wood_mat: Material, iron_
 	_finish_box(parent, Vector3(1.75, 0.28, 0.07), pos + Vector3(0.0, 0.72, -0.20), wood_mat)
 
 
-func _build_refined_walls(parent: Node3D) -> void:
-	var btheme: String = GameState.get_branch_theme()
-	var base_c := Color(0.36, 0.23, 0.18)
-	var wall_c := Color(0.93, 0.87, 0.76)
-	var trim_c := Color(0.48, 0.76, 0.68)
-	var cap_c := Color(0.96, 0.91, 0.82)
-	var glow_c := Color(0.96, 0.62, 0.22)
-	if btheme == "strawberry":
-		base_c = Color(0.68, 0.28, 0.46)
-		wall_c = Color(0.99, 0.88, 0.92)
-		trim_c = Color(0.66, 0.46, 0.92)
-		cap_c = Color(1.0, 0.95, 0.97)
-		glow_c = Color(1.0, 0.48, 0.74)
-	elif btheme == "cacao":
-		base_c = Color(0.14, 0.26, 0.56)
-		wall_c = Color(0.94, 0.90, 0.82)
-		trim_c = Color(0.94, 0.74, 0.18)
-		cap_c = Color(0.20, 0.36, 0.74)
-		glow_c = Color(1.0, 0.80, 0.24)
-	var cocoa_mat := _finish_material(base_c, "tex_wood.png")
-	var cream_wall := _finish_material(wall_c, "tex_cream_wall.png")
-	var mint_trim := _finish_material(trim_c, "tex_mint_tile.png")
-	var cap_cream := _finish_material(cap_c, "tex_concrete.png")
-	var lamp_metal := _finish_material(Color(0.28, 0.25, 0.24), "tex_rust_metal.png")
-	var lamp_glow := StandardMaterial3D.new()
-	lamp_glow.albedo_color = glow_c.lightened(0.30)
-	lamp_glow.roughness = 0.60
-	lamp_glow.emission_enabled = true
-	lamp_glow.emission = glow_c
-	lamp_glow.emission_energy_multiplier = 0.52
-
-	# 1. Pared Norte (fondo de cámara, z = -7.08, altura 1.75 m — enmarca las 4 máquinas sin taparlas).
-	_add_wall_segment(parent, Vector3(-11.12, 0.0, -7.08), Vector3(11.12, 0.0, -7.08), 1.75, 0.34, cocoa_mat, cream_wall, mint_trim, cap_cream, false)
-
-	# Pilastras que dividen la pared norte en 4 bahías exactas (Trituradora, Horno, Glaseadora, Decoradora).
-	for px in [-11.08, -4.2, 0.9, 5.8, 11.08]:
-		_finish_box(parent, Vector3(0.44, 1.84, 0.46), Vector3(px, 0.92, -7.06), cap_cream)
-		_finish_box(parent, Vector3(0.50, 0.24, 0.50), Vector3(px, 0.12, -7.06), cocoa_mat)
-		_finish_box(parent, Vector3(0.52, 0.10, 0.52), Vector3(px, 1.86, -7.06), cocoa_mat)
-
-	# Apliques cálidos montados directamente en la cara interior de cada bahía de máquina.
-	for sx in [-6.8, -1.6, 3.4, 8.2]:
-		_finish_box(parent, Vector3(0.24, 0.34, 0.10), Vector3(sx, 1.24, -6.86), cocoa_mat)
-		_finish_box(parent, Vector3(0.14, 0.06, 0.18), Vector3(sx, 1.38, -6.78), lamp_metal)
-		_finish_sphere(parent, 0.11, Vector3(sx, 1.30, -6.76), lamp_glow)
-
-	# 2. Pared Oeste (x = -11.12, altura 1.55 m) con abertura exacta de 3.50 m para la plantación (z: -5.25..-1.75).
-	_add_wall_segment(parent, Vector3(-11.12, 0.0, -7.08), Vector3(-11.12, 0.0, -5.25), 1.55, 0.34, cocoa_mat, cream_wall, mint_trim, cap_cream, true)
-	_add_wall_segment(parent, Vector3(-11.12, 0.0, -1.75), Vector3(-11.12, 0.0, 7.02), 1.55, 0.34, cocoa_mat, cream_wall, mint_trim, cap_cream, true)
-
-	# 3. Murete bajo Este (lado cámara, x = +11.08, altura 0.50 m — encuadra sin tapar Decoradora ni Mostrador).
-	if btheme != "strawberry":
-		_add_wall_segment(parent, Vector3(11.08, 0.0, -7.08), Vector3(11.08, 0.0, 7.02), 0.50, 0.32, cocoa_mat, cream_wall, mint_trim, cap_cream, false)
-
-	# 4. Murete bajo Sur-Oeste (z = +7.02, x: -11.12..-0.25, altura 0.48 m). Paso amplio de 1.55 m hacia el comedor.
-	if btheme != "strawberry":
-		_add_wall_segment(parent, Vector3(-11.12, 0.0, 7.02), Vector3(-0.25, 0.0, 7.02), 0.48, 0.32, cocoa_mat, cream_wall, mint_trim, cap_cream, true)
-	else:
-		# Colisión invisible del perímetro curvo sur para mantener el flujo limpio sin cajas rígidas.
-		var sb_sw := StaticBody3D.new()
-		sb_sw.name = "Col_RefinedWall"
-		sb_sw.position = Vector3(-5.68, 0.75, 7.02)
-		var cs_sw := CollisionShape3D.new()
-		var bx_sw := BoxShape3D.new()
-		bx_sw.size = Vector3(10.87, 1.5, 0.32)
-		cs_sw.shape = bx_sw
-		sb_sw.add_child(cs_sw)
-		parent.add_child(sb_sw)
-
-	# Pilares remate en las esquinas SW, entrada Sur y SE.
-	_finish_box(parent, Vector3(0.44, 1.62, 0.44), Vector3(-11.12, 0.81, 7.02), cap_cream)
-	_finish_box(parent, Vector3(0.50, 0.22, 0.50), Vector3(-11.12, 0.11, 7.02), cocoa_mat)
-	for px in [-0.25, 11.08]:
-		_finish_box(parent, Vector3(0.42, 0.68, 0.42), Vector3(px, 0.34, 7.02), cap_cream)
-		_finish_box(parent, Vector3(0.48, 0.18, 0.48), Vector3(px, 0.09, 7.02), cocoa_mat)
-		_finish_box(parent, Vector3(0.48, 0.08, 0.48), Vector3(px, 0.70, 7.02), cocoa_mat)
-		# Farolillos laterales despejados en los bordes del acceso de clientes (cero estorbo en la cola).
-		_finish_cylinder(parent, 0.065, 1.25, Vector3(px, 1.34, 7.02), lamp_metal)
-		_finish_sphere(parent, 0.18, Vector3(px, 2.02, 7.02), lamp_glow)
-
-
-func _add_wall_segment(
-	parent: Node3D,
-	a: Vector3,
-	b: Vector3,
-	height: float,
-	thickness: float,
-	base_mat: Material,
-	body_mat: Material,
-	trim_mat: Material,
-	cap_mat: Material,
-	add_collider: bool
-) -> void:
-	var center := (a + b) * 0.5
-	var dx := absf(b.x - a.x)
-	var dz := absf(b.z - a.z)
-	var is_x := dx >= dz
-	var length := maxf(dx, dz) + thickness * 0.25
-	var sx := length if is_x else thickness
-	var sz := thickness if is_x else length
-
-	var base_h := minf(0.20, height * 0.36)
-	var cap_h := minf(0.11, height * 0.20)
-	var body_h := maxf(0.08, height - base_h - cap_h)
-
-	_finish_box(parent, Vector3(sx, base_h, sz), Vector3(center.x, base_h * 0.5, center.z), base_mat)
-	_finish_box(parent, Vector3(sx * 0.99, body_h, sz * 0.96), Vector3(center.x, base_h + body_h * 0.5, center.z), body_mat)
-	if height >= 1.1:
-		_finish_box(parent, Vector3(sx + 0.02, 0.075, sz + 0.03) if is_x else Vector3(sx + 0.03, 0.075, sz + 0.02), Vector3(center.x, base_h + body_h * 0.52, center.z), trim_mat)
-	_finish_box(parent, Vector3(sx + 0.04, cap_h, sz + 0.06 if is_x else sz + 0.04), Vector3(center.x, base_h + body_h + cap_h * 0.5, center.z), cap_mat)
-
-	if add_collider:
-		var body := StaticBody3D.new()
-		body.name = "Col_RefinedWall"
-		body.position = Vector3(center.x, maxf(height, 1.5) * 0.5, center.z)
-		var col := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(sx, maxf(height, 1.5), sz)
-		col.shape = shape
-		body.add_child(col)
-		parent.add_child(body)
-
-
 func _build_bakery_details(parent: Node3D) -> void:
-	var btheme := GameState.get_branch_theme()
 	# Árboles decorativos ordenados y simétricos (sin duplicar ni tapar la calle o parqueo)
 	var tree_trunk := _finish_material(Color(0.50, 0.34, 0.22), "tex_wood.png")
 	var tree_leaf_a := _finish_material(Color(0.36, 0.70, 0.32), "tex_grass_soft.png")
@@ -418,71 +301,6 @@ func _build_bakery_details(parent: Node3D) -> void:
 		_finish_sphere(parent, 1.02, tp + Vector3(0.0, 1.92, 0.0), tree_leaf_a if ti % 2 == 0 else tree_leaf_b)
 		_finish_sphere(parent, 0.68, tp + Vector3(0.38, 2.34, -0.20), tree_leaf_b)
 
-	if btheme == "strawberry":
-		_build_heladeria_pavilion(parent)
-
-
-func _build_heladeria_pavilion(parent: Node3D) -> void:
-	# Arquitectura distintiva de Heladería Pop: pabellón costero redondeado con cúpulas helado,
-	# mosaico diagonal menta/vainilla, medallón circular fresa, paletas arco y barandilla de paseo.
-	var van_tile := _finish_material(Color(1.0, 0.97, 0.91), "tex_cream_tile.png")
-	var pink_m := _finish_material(Color(0.98, 0.42, 0.66), "")
-	var sky_m := _finish_material(Color(0.38, 0.84, 0.98), "")
-	var white_m := _finish_material(Color(1.0, 0.98, 0.96), "")
-	var board_m := _finish_material(Color(0.94, 0.78, 0.58), "tex_wood.png")
-	var waffle_m := _finish_material(Color(0.88, 0.64, 0.34), "tex_wood.png")
-	var cherry_m := _finish_material(Color(0.92, 0.16, 0.28), "")
-	var palm_m := _finish_material(Color(0.30, 0.72, 0.36), "")
-
-	# 1. Plataforma circular/redondeada en esquinas tipo muelle costero (debajo de las baldosas para evitar z-fighting)
-	for cpos in [Vector3(-11.0, 0.008, -7.0), Vector3(11.0, 0.008, -7.0), Vector3(-11.0, 0.008, 7.0), Vector3(11.0, 0.008, 7.0)]:
-		_finish_cylinder(parent, 2.65, 0.11, cpos, board_m)
-		_finish_cylinder(parent, 2.35, 0.12, cpos, pink_m)
-	# 4. Barandilla costera abierta (reemplaza muretes cuadrados Sur-Oeste y Este, optimizada sin sombras!)
-	for rx in range(-10, 0):
-		var bal1 := _finish_cylinder(parent, 0.08, 0.64, Vector3(float(rx) + 0.4, 0.32, 7.02), white_m)
-		bal1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_finish_box(parent, Vector3(10.8, 0.10, 0.18), Vector3(-5.6, 0.64, 7.02), pink_m)
-	for rz in range(-6, 7):
-		var bal2 := _finish_cylinder(parent, 0.08, 0.62, Vector3(11.08, 0.31, float(rz) + 0.4), white_m)
-		bal2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_finish_box(parent, Vector3(0.18, 0.10, 14.0), Vector3(11.08, 0.62, 0.0), sky_m)
-
-	# 5. Arco de paletas gemelas en la salida hacia la pesca de fresas
-	for pz in [-5.25, -1.75]:
-		_finish_cylinder(parent, 0.14, 0.85, Vector3(-11.12, 0.42, pz), board_m)
-		var pop := _finish_box(parent, Vector3(0.42, 1.48, 0.68), Vector3(-11.12, 1.52, pz), pink_m if pz < -3.0 else sky_m)
-		pop.scale = Vector3(1.0, 1.0, 1.0)
-		_finish_sphere(parent, 0.34, Vector3(-11.12, 2.26, pz), pink_m if pz < -3.0 else sky_m)
-
-	# 6. Escultura gigante de cono de helado en la esquina frontal derecha (silueta icónica!)
-	var beacon := Node3D.new()
-	beacon.position = Vector3(11.8, 0.0, 6.7)
-	parent.add_child(beacon)
-	_finish_cylinder(beacon, 0.68, 0.32, Vector3(0.0, 0.16, 0.0), white_m)
-	var cone_m := CylinderMesh.new()
-	cone_m.top_radius = 0.62
-	cone_m.bottom_radius = 0.08
-	cone_m.height = 1.65
-	cone_m.radial_segments = 14
-	cone_m.material = waffle_m
-	var cone_i := MeshInstance3D.new()
-	cone_i.mesh = cone_m
-	cone_i.position = Vector3(0.0, 1.15, 0.0)
-	beacon.add_child(cone_i)
-	_finish_sphere(beacon, 0.66, Vector3(0.0, 2.15, 0.0), pink_m)
-	_finish_sphere(beacon, 0.46, Vector3(0.0, 2.75, 0.0), van_tile)
-	_finish_sphere(beacon, 0.18, Vector3(0.0, 3.22, 0.0), cherry_m)
-
-	# 7. Palmeritas playeras en las esquinas exteriores (sin sombras pesadas en frondas)
-	for pp in [Vector3(-12.6, 0.0, 7.6), Vector3(12.6, 0.0, -5.2), Vector3(12.6, 0.0, 2.6)]:
-		_finish_cylinder(parent, 0.18, 1.85, pp + Vector3(0.0, 0.92, 0.0), board_m)
-		for fi in range(4):
-			var fa: float = float(fi) * (PI * 0.5) + 0.4
-			var frond := _finish_sphere(parent, 0.52, pp + Vector3(cos(fa) * 0.65, 1.92, sin(fa) * 0.65), palm_m)
-			frond.scale = Vector3(1.4, 0.28, 0.55)
-			frond.rotation.y = -fa
-			frond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _finish_material(tint: Color, texture_file: String) -> StandardMaterial3D:
@@ -627,7 +445,7 @@ func _collect_slots(node: Node) -> void:
 
 
 func _apply_initial_state() -> void:
-	_set_vis(_ground_ab, true)
+	_set_vis(_ground_ab, false)
 	_set_vis(_ground_bu, false)
 	_set_vis(_facade_ab, false)
 	_set_vis(_facade_bu, false)
@@ -694,47 +512,13 @@ func unlock_slot(slot_id: String, animate: bool = true) -> void:
 	_set_slot_state(s, "hidden")
 	s["state"] = "built"
 
-	if slot_id == "counter":
-		_reveal_store_opening(animate)
-	elif slot_id == "renovation":
-		_reveal_renovation(animate)
+	_interior.expand(slot_id,animate)
 
 	if animate:
 		var m_cfg: Dictionary = GameState.get_machine_config(slot_id)
 		var pos_arr: Array = m_cfg.get("position", [])
 		if pos_arr.size() >= 3:
 			_spawn_pastel_confetti(Vector3(float(pos_arr[0]), float(pos_arr[1]), float(pos_arr[2])))
-
-
-func _reveal_store_opening(_animate: bool) -> void:
-	_set_vis(_facade_ab, false)
-	_set_vis(_facade_bu, false)
-	_set_vis(_queue_ab, false)
-	_set_vis(_queue_bu, false)
-	_set_vis(_door_ent, false)
-	_set_vis(_door_ext, false)
-	_disable_collider_token("Door_")
-
-
-func _reveal_renovation(animate: bool) -> void:
-	_set_vis(_ground_ab, false)
-	_set_vis(_ground_bu, true)
-	_interior.renovate(animate)
-
-
-func _open_door_group(door_node: Node3D, animate: bool) -> void:
-	if door_node == null:
-		return
-	for ch in door_node.get_children():
-		if ch is Node3D:
-			var ang: float = deg_to_rad(95.0) if ch.name.ends_with("_R") else deg_to_rad(-95.0)
-			if not animate:
-				ch.rotation.y = ang
-				ch.visible = false
-			else:
-				var tw := create_tween()
-				tw.tween_property(ch, "rotation:y", ang, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-				tw.tween_callback(func() -> void: ch.visible = false)
 
 
 func get_anchor(anchor_name: String) -> Node3D:
@@ -759,6 +543,7 @@ func _load_choco_palace() -> void:
 		anchors.name = "Local_1_HiddenAnchors"
 		anchors.visible = false
 		add_child(anchors)
+		_remove_imported_walls(anchors)
 		_register_nodes(anchors)
 
 	var palace := GameState.model("res://assets/world/choco_palace.glb")
@@ -767,11 +552,12 @@ func _load_choco_palace() -> void:
 		add_child(palace)
 		for mi in palace.find_children("*", "MeshInstance3D", true, false):
 			var mn := str(mi.name)
-			if mn.begins_with("Tile_"):
-				mi.visible = false
-				continue
-			if mn.begins_with("Carpet") or mn.begins_with("ApseFloor") or mn.begins_with("ApseBorder") or mn.begins_with("PalaceFoundation") or mn.begins_with("PalaceSidewalk") or mn.begins_with("BridgeDeck") or mn.begins_with("BridgeRamp"):
-				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Se conservan únicamente la geografía del río, las orillas y el puente.
+			if not mn.begins_with("BridgeArch") and (mn.begins_with("Br") or mn.begins_with("Bank") or mn.begins_with("Cliff")):
+				if mn.begins_with("BridgeDeck") or mn.begins_with("BridgeRamp"):
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			else:
+				mi.free()
 
 	var ext := Node3D.new(); ext.name = "ChocoEstateGround"; add_child(ext)
 	var grass := _finish_material(Color(0.32, 0.60, 0.32), "tex_grass_soft.png")
@@ -788,24 +574,8 @@ func _load_choco_palace() -> void:
 	for lx in [-10.5, -7.5, -4.5, -1.5]:
 		_finish_box(ext, Vector3(0.14, 0.016, 2.35), Vector3(lx, 0.062, 12.0), stripe)
 
-	# Colisiones limpias del Palacio (sella por completo el ábside norte, paredes y río;
-	# deja abierto el puente oeste Z:-3.85..-0.15 para ir a la arboleda de cacao).
-	var walls := [
-		[Vector3(-8.0, 1.5, -10.0), Vector3(8.8, 3.2, 0.7)],
-		[Vector3(8.3, 1.5, -10.0), Vector3(8.8, 3.2, 0.7)],
-		[Vector3(0.0, 1.5, -13.6), Vector3(9.0, 3.2, 0.9)],
-		[Vector3(-4.15, 1.5, -11.8), Vector3(0.7, 3.2, 4.4)],
-		[Vector3(4.15, 1.5, -11.8), Vector3(0.7, 3.2, 4.4)],
-		[Vector3(12.6, 1.5, -0.8), Vector3(0.7, 3.2, 19.2)],
-		[Vector3(-12.0, 1.5, -7.1), Vector3(0.7, 3.2, 6.4)],
-		[Vector3(-12.0, 1.5, 4.18), Vector3(0.7, 3.2, 8.55)],
-		[Vector3(-5.0, 1.5, 8.4), Vector3(14.8, 3.2, 0.65)],
-	]
-	for w in walls:
-		var sb := StaticBody3D.new(); sb.position = w[0]
-		var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = w[1]; cs.shape = bx
-		sb.add_child(cs); ext.add_child(sb)
-
+	_finish_box(ext, Vector3(27.0,0.088,2.6),Vector3(0,0.03,9.42),_finish_material(Color("f4d6b5"),"tex_concrete.png"))
+	_finish_box(ext, Vector3(4.8,0.065,3.1),Vector3(6.43,0.025,11.87),_finish_material(Color("efcbab"),"tex_concrete.png"))
 	# Límites sur/sureste solo para el jugador (capa 2) para que los clientes entren libres desde la calle
 	for pw in [
 		[Vector3(7.4, 1.5, 10.8), Vector3(11.4, 3.2, 0.6)],
@@ -818,15 +588,6 @@ func _load_choco_palace() -> void:
 		psb.position = pw[0]
 		var pcs := CollisionShape3D.new(); var pbx := BoxShape3D.new(); pbx.size = pw[1]; pcs.shape = pbx
 		psb.add_child(pcs); ext.add_child(psb)
-
-	# Colisiones rotadas exactas para los 5 paneles del ábside octogonal norte
-	for ai in range(5):
-		var ang: float = deg_to_rad(180.0 + float(ai) * 36.0 + 18.0)
-		var ab := StaticBody3D.new()
-		ab.position = Vector3(cos(ang) * 4.2, 1.5, -9.6 + sin(ang) * 4.2)
-		ab.rotation.y = -ang + PI * 0.5
-		var ac := CollisionShape3D.new(); var ash := BoxShape3D.new(); ash.size = Vector3(3.35, 3.2, 0.65); ac.shape = ash
-		ab.add_child(ac); ext.add_child(ab)
 
 	# Barandillas del puente arqueado (el suelo lo sigue suavemente player.gd/helper.gd sin atoros en rampas!)
 	for bseg in [
@@ -862,7 +623,7 @@ func _convert_runtime_colliders(node: Node) -> void:
 	if node is MeshInstance3D and ("-colonly" in node.name or node.name.begins_with("Col_")):
 		var mi := node as MeshInstance3D
 		# Ignorar colisiones fantasma de local_1.glb (mostrador/silo antiguos y muros/puertas sur heredados).
-		if "Col_Counter" in mi.name or "Col_Silo" in mi.name or "Col_Wall_South" in mi.name or "Col_Door_" in mi.name:
+		if "Col_Wall_" in mi.name or "Col_Counter" in mi.name or "Col_Silo" in mi.name or "Col_Wall_South" in mi.name or "Col_Door_" in mi.name:
 			mi.visible = false
 			mi.queue_free()
 			return
@@ -880,16 +641,6 @@ func _convert_runtime_colliders(node: Node) -> void:
 			mi.get_parent().add_child(body)
 		mi.visible = false
 		mi.queue_free()
-
-
-func _disable_collider_token(token: String) -> void:
-	if _col_root == null:
-		return
-	for ch in _col_root.get_children():
-		if token in ch.name:
-			for sub in ch.get_children():
-				if sub is CollisionShape3D:
-					(sub as CollisionShape3D).disabled = true
 
 
 func _spawn_pastel_confetti(pos: Vector3) -> void:

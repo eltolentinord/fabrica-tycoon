@@ -639,6 +639,22 @@ func take_item(item_type: String) -> String:
 	return item_type
 
 
+## Una entrega es una sola operación, aunque solo se representen unos pocos vuelos.
+func unload(item_type: String, landing: Vector3) -> int:
+	var amount := carried_items.count(item_type)
+	if amount == 0:
+		return 0
+	for i in range(carried_items.size()-1, -1, -1):
+		if carried_items[i] == item_type:
+			carried_items.remove_at(i)
+	GameState.set_carry_count(carried_items.size())
+	_rebuild_carry_stack(false)
+	_pulse_squash(0.95, 1.05, 0.95)
+	for i in mini(4, amount):
+		GameState.spawn_item_arc(get_parent(),item_type,global_position + Vector3.UP*(1.05+0.12*i),landing,0.18+0.055*i)
+	return amount
+
+
 func _rebuild_carry_stack(bounce_top: bool) -> void:
 	var in_basket: bool = is_harvest_mode() and not carried_items.is_empty() and (carried_items[0] in ["maiz", "fresa", "cacao"])
 	var use_front: bool = uses_front_catch_basket() and not carried_items.is_empty() and carried_items[0] == "cacao"

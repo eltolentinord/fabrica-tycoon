@@ -172,7 +172,7 @@ func station(parent: Node3D, id: String) -> void:
 		for n in range(-3,4):
 			m.box(Vector3(0.195*n,0.302,0.923),Vector3(0.085,0.124,0.055),BRASS)
 		var side := -1 if id=="choco_bar_press" else 1
-		var p := Vector3(0.666*side,0.456,-0.699)
+		var p := Vector3(0.728*side,0.456,-0.699)
 		m.tube(p+Vector3.UP*0.54,0.242,1.089,accent)
 		for h in [0.05,0.813,1.087]:
 			m.tube(p+Vector3.UP*h,0.262,0.071,BRASS)

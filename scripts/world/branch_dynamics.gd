@@ -16,7 +16,7 @@ var cryo_timer: float = 0.0
 var _ice_node: Node3D = null
 var _ice_crystal: Node3D = null
 var _ice_lbl: Label3D = null
-var _ice_pad_pos := Vector3(-1.5, 0.105, -4.2)
+var _ice_pad_pos := Vector3(-1.5, 0.105, -4.89)
 
 # Chocolatería Real: Bóveda de Contratos + Caldera Dorada
 var contract_item: String = "barra_clasica"
@@ -27,15 +27,16 @@ var contract_rank: int = 1
 var _vault_node: Node3D = null
 var _vault_lbl: Label3D = null
 var _vault_icon_holder: Node3D = null
-var _vault_pos := Vector3(-4.8, 0.105, -7.8)
+var _vault_pos := Vector3(-8.32, 0.105, -8.02)
 var _vault_cd: float = 0.0
+var _deposits := {}
 
 var boiler_charge: float = 0.0
 var golden_hour_timer: float = 0.0
 var _boiler_node: Node3D = null
 var _boiler_core: MeshInstance3D = null
 var _boiler_lbl: Label3D = null
-var _boiler_pos := Vector3(0.0, 0.105, -9.2)
+var _boiler_pos := Vector3(-2.14, 0.105, -8.02)
 var _ui_emit_timer: float = 0.0
 
 
@@ -45,12 +46,34 @@ func setup(player_ref: Node3D) -> void:
 	_sfx = AudioStreamPlayer.new()
 	_sfx.bus = "SFX"
 	add_child(_sfx)
+	GameState.pad_purchased.connect(_on_purchase)
+	if GameState.is_pad_purchased("pad_oven"):
+		_open_workshop()
+
+
+func _on_purchase(pad: Dictionary) -> void:
+	if pad.id == "pad_oven":
+		_open_workshop()
+
+
+func _open_workshop() -> void:
 	if _branch_id == "donuts_2":
 		_build_ice_station()
 	elif _branch_id == "donuts_3":
 		_build_contract_vault()
 		_build_golden_boiler()
 		_roll_new_contract()
+	for station in [_ice_node,_boiler_node,_vault_node]:
+		if station:
+			var body := StaticBody3D.new()
+			var shape := CollisionShape3D.new()
+			var radius := CylinderShape3D.new()
+			radius.radius = 0.64
+			radius.height = 1.55
+			shape.shape = radius
+			shape.position.y = 0.78
+			body.add_child(shape)
+			station.add_child(body)
 	_emit_state()
 
 
@@ -259,13 +282,29 @@ func _build_golden_boiler() -> void:
 	_boiler_node.add_child(_boiler_lbl)
 
 
-func _roll_new_contract() -> void:
+func contract_state() -> Dictionary:
+	return {"item":contract_item,"rank":contract_rank,"have":contract_have,"stock":_deposits.duplicate(),"reward":contract_reward}
+
+
+func restore_contract(state: Dictionary) -> void:
+	if state.is_empty() or not _vault_node:
+		return
+	_deposits = state.get("stock",{}).duplicate()
+	contract_rank = maxi(1,int(state.rank))
+	_roll_new_contract(str(state.item))
+	contract_have = clampi(int(state.have),0,contract_need-1)
+	contract_reward = int(state.reward)
+	_refresh_labels()
+	_emit_state()
+
+
+func _roll_new_contract(saved_item := "") -> void:
 	var opts := [GameState.get_base_product()]
 	if GameState.is_pad_purchased("pad_glazer"):
 		opts.append(GameState.get_mid_product())
 	if GameState.is_pad_purchased("pad_decorator"):
 		opts.append(GameState.get_top_product())
-	contract_item = str(opts[randi() % opts.size()])
+	contract_item = saved_item if saved_item in opts else str(opts.pick_random())
 	contract_need = clampi(3 + contract_rank, 4, 8)
 	contract_have = 0
 	var base_v: int = maxi(400, GameState.get_item_base_value(contract_item))
@@ -279,6 +318,8 @@ func _roll_new_contract() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _ice_node and not _boiler_node:
+		return
 	_time += delta
 	_ui_emit_timer += delta
 	var ppos: Vector3 = _player.global_position if _player != null else Vector3(999.0, 0.0, 999.0)
@@ -310,23 +351,22 @@ func _process(delta: float) -> void:
 			boiler_charge = (golden_hour_timer / 18.0) * 100.0
 		if _boiler_core != null:
 			_boiler_core.scale.y = 0.35 + (boiler_charge / 100.0) * 1.05
-		if _vault_cd > 0.0:
-			_vault_cd -= delta
-		elif _player != null and ppos.distance_to(_vault_pos) < 1.95:
-			if _player.has_method("has_item") and _player.has_item(contract_item):
-				var took: String = _player.take_item(contract_item)
-				if took != "":
-					_vault_cd = 0.14
-					contract_have += 1
-					GameState.spawn_item_arc(get_parent(), took, _player.global_position + Vector3(0.0, 1.1, 0.0), _vault_pos + Vector3(0.0, 1.1, 0.0), 0.22)
-					_play("drop")
-					if contract_have >= contract_need:
-						GameState.add_money(contract_reward)
-						contract_rank += 1
-						_play("cash")
-						_spawn_pop("CONTRATO +$%s!" % GameState.format_money(contract_reward), _vault_pos + Vector3(0.0, 2.6, 0.0), Color(1.0, 0.88, 0.26))
-						_roll_new_contract()
-					_emit_state()
+		if _player and ppos.distance_to(_vault_pos) < 1.52 and _player.has_item(contract_item):
+			_deposits[contract_item] = int(_deposits.get(contract_item,0)) + _player.unload(contract_item,_vault_pos+Vector3.UP*1.1)
+			_play("drop")
+		_vault_cd -= delta
+		if _vault_cd <= 0 and int(_deposits.get(contract_item,0)) > 0:
+			_vault_cd = 0.18
+			_deposits[contract_item] -= 1
+			contract_have += 1
+			if contract_have >= contract_need:
+				var prize := contract_reward
+				contract_rank += 1
+				_roll_new_contract()
+				GameState.add_money(prize)
+				_play("cash")
+				_spawn_pop("CONTRATO +$%s!" % GameState.format_money(prize),_vault_pos+Vector3.UP*2.6,Color("ffdd42"))
+			_emit_state()
 		if ppos.distance_to(_boiler_pos) < 1.85 and boiler_charge >= 100.0 and golden_hour_timer <= 0.0:
 			golden_hour_timer = 18.0
 			_play("fever_chime")
@@ -352,6 +392,11 @@ func _refresh_labels() -> void:
 			_ice_lbl.modulate = Color(0.84, 0.96, 1.0)
 	if _vault_lbl != null:
 		_vault_lbl.text = "CONTRATO %d/%d\n+$%s" % [contract_have, contract_need, GameState.format_money(contract_reward)]
+		var reserved := 0
+		for n in _deposits.values():
+			reserved += int(n)
+		if reserved:
+			_vault_lbl.text += " · ×%d" % reserved
 	if _boiler_lbl != null:
 		if golden_hour_timer > 0.0:
 			_boiler_lbl.text = "HORA DORADA %ds" % int(ceil(golden_hour_timer))

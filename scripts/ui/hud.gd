@@ -1122,7 +1122,7 @@ func _default_upgrade_desc(target: String) -> String:
 		"auto_repair": return "Las máquinas averiadas se reparan solas y gratis."
 		"worker_boost": return "Los ayudantes trabajan más ágil, cargan más y la fábrica produce +8% más rápido."
 		"harvest_speed": return "Cosecha exterior mucho más rápida y con mejor rendimiento."
-		"counter_stock": return "Amplía el espacio de stock en la vitrina."
+		"counter_stock": return "El equipo repone más unidades por variedad. Tú puedes entregar toda tu carga."
 		"sell_value": return "Incrementa el valor de venta de todos tus productos."
 		"marketing": return "Trae clientes más seguido al mostrador."
 		"tip_bonus_extra": return "Aumenta las propinas de clientes rápidos y mesas."

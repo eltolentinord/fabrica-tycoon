@@ -44,6 +44,9 @@ var _barge_cargo_node: Node3D = null
 var _barge_lbl: Label3D = null
 var _barge_state: int = BargeState.AT_DOCK
 var _barge_cargo: int = 0
+var _dock_stock := 0
+var _pending_roast := 0
+var _dock_label: Label3D
 var _barge_max: int = 12
 var _barge_wait_t: float = 0.0
 var _barge_load_cd: float = 0.0
@@ -461,6 +464,7 @@ func _build_barge_and_dock() -> void:
 		_cyl(self, 0.13, 0.88, Vector3(-18.15, 0.44, pz), wood_dk)
 		_sphere(self, 0.15, Vector3(-18.15, 0.90, pz), gold)
 	var dlbl := Label3D.new()
+	_dock_label = dlbl
 	dlbl.font = BrandStyle.font_black()
 	dlbl.text = "CARGAR BARCA"
 	dlbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -503,7 +507,21 @@ func _build_barge_and_dock() -> void:
 	_refresh_barge_cargo()
 
 
+func cargo_state() -> Dictionary:
+	# Al volver, lo que aún navegaba sale de nuevo del muelle, sin pagar dos veces.
+	return {"dock":_dock_stock + _barge_cargo, "arrival":_pending_roast}
+
+
+func restore_cargo(data: Dictionary) -> void:
+	_dock_stock = maxi(0,int(data.get("dock",0)))
+	_pending_roast = maxi(0,int(data.get("arrival",0)))
+	_barge_cargo = 0
+	_refresh_barge_cargo()
+
+
 func _refresh_barge_cargo() -> void:
+	if _dock_label:
+		_dock_label.text = "MUELLE ×%d" % _dock_stock if _dock_stock else "CARGAR BARCA"
 	if _barge_cargo_node == null:
 		return
 	for ch in _barge_cargo_node.get_children():
@@ -1037,21 +1055,25 @@ func _update_barge(delta: float) -> void:
 	if _barge == null:
 		return
 	_barge.position.y = 0.12 + sin(_time * 2.6) * 0.04
+	if _pending_roast > 0:
+		_deliver_cacao()
+	if _player != null and _player.global_position.distance_to(DOCK_LOAD_POS) <= 2.3 and _player.has_item("cacao"):
+		_dock_stock += _player.unload("cacao",DOCK_LOAD_POS+Vector3.UP*0.5)
+		_refresh_barge_cargo()
+		SoundFX.play_one_shot(self,"drop",1.0,-5.0)
 	match _barge_state:
 		BargeState.AT_DOCK:
-			if _player != null and _player.global_position.distance_to(DOCK_LOAD_POS) <= 2.3 and _player.has_item("cacao") and _barge_cargo < _barge_max:
+			if _dock_stock > 0 and _barge_cargo < _barge_max:
 				_barge_load_cd -= delta
 				_barge_wait_t = 0.70
 				if _barge_load_cd <= 0.0:
 					_barge_load_cd = 0.12
-					var taken: String = _player.take_item("cacao")
-					if taken != "":
-						_barge_cargo += 1
-						GameState.spawn_item_arc(get_parent(), "cacao", _player.global_position + Vector3(0.0, 1.1, 0.0), _barge.global_position + Vector3(0.0, 0.7, 0.0), 0.22)
-						SoundFX.play_one_shot(self, "drop", 1.0 + float(_barge_cargo) * 0.04, -5.0)
-						_refresh_barge_cargo()
-						if _barge_cargo >= _barge_max:
-							_launch_barge()
+					_dock_stock -= 1
+					_barge_cargo += 1
+					GameState.spawn_item_arc(get_parent(),"cacao",DOCK_LOAD_POS+Vector3.UP*0.5,_barge.global_position+Vector3.UP*0.7,0.22)
+					_refresh_barge_cargo()
+					if _barge_cargo >= _barge_max:
+						_launch_barge()
 			elif _barge_cargo > 0:
 				_barge_wait_t -= delta
 				if _barge_wait_t <= 0.0:
@@ -1089,16 +1111,22 @@ func _unload_barge_into_roaster() -> void:
 	var total_pods: int = delivered + bonus_pods
 	_barge_cargo = 0
 	var cash: int = 1200 * delivered
+	_pending_roast += total_pods
+	_deliver_cacao()
 	GameState.add_money(cash)
-	var roaster: Node3D = _find_roaster_machine()
-	if roaster != null:
-		for bi in range(total_pods):
-			roaster.call("add_input_item", "cacao")
-			GameState.spawn_item_arc(get_parent(), "cacao", _barge.global_position + Vector3(0.0, 0.7, 0.0), roaster.global_position + Vector3(0.0, 1.3, 0.0), 0.26 + float(bi) * 0.04)
 	_add_fever(1)
 	_play_barge_sfx("barge_unload", 1.02)
 	_spawn_float_text("¡BARCA +%d CACAO +$%s!" % [total_pods, GameState.format_money(cash)], _barge.global_position + Vector3(0.0, 2.4, 0.0), Color(0.45, 0.96, 1.0))
 	_refresh_barge_cargo()
+
+
+func _deliver_cacao() -> void:
+	var roaster := _find_roaster_machine()
+	if not roaster or not roaster.add_input_item("cacao",_pending_roast):
+		return
+	for i in mini(5,_pending_roast):
+		GameState.spawn_item_arc(get_parent(),"cacao",Vector3(-13.2,1.0,BARGE_DROP_Z),roaster.input_stack.global_position+Vector3.UP*0.3,0.28+0.06*i)
+	_pending_roast = 0
 
 
 func _play_barge_sfx(tone: String, pitch: float) -> void:

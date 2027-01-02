@@ -146,7 +146,7 @@ var _wide_view := false
 
 func _resize_camera() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	_zoom_size = maxf(16.2,9.45*vp.y/vp.x)*(1.52 if _wide_view else 1.0)
+	_zoom_size = maxf(16.2,11.75*vp.y/vp.x)*(1.69 if _wide_view else 1.0)
 
 func switch_zoom() -> void:
 	_wide_view = not _wide_view
@@ -228,13 +228,25 @@ func _machine_exists(machine_id: String) -> bool:
 
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
-	player.position = Vector3(-9.46,0,-3.42) if not GameState.is_pad_purchased("pad_oven") else Vector3(0,0,-1.8)
+	player.position = Vector3(-9.46,0,-3.42) if not GameState.is_pad_purchased("pad_oven") else Vector3(-3.46,0,0.48)
 	if GameState.current_branch_id=="donuts_3" and not GameState.is_pad_purchased("pad_oven"):
 		player.position = Vector3(-10.12,0,-2.15)
-	camera_rig.position = player.position
+	camera_rig.position = player.position + _entry_framing()
 	add_child(player)
 	player.setup_camera_rig(camera_rig)
 	hud.joystick.direction_changed.connect(player.set_move_input)
+
+
+## Desplaza el centro hacia el taller al entrar. El seguimiento se centra de
+## nuevo al cruzar al campo o al abrir el salón de ventas.
+func _entry_framing() -> Vector3:
+	if GameState.is_pad_purchased("pad_counter"):
+		return Vector3.ZERO
+	var royal := GameState.current_branch_id == "donuts_3"
+	var gate := -12.0 if royal else -11.12
+	var focus := Vector3(-8.27,0,-4.34) if royal else Vector3(-8.38,0,-3.97)
+	var weight := smoothstep(gate-0.6,gate+1.6,player.position.x)
+	return (focus-player.position).limit_length(3.4)*weight
 
 
 func _setup_guide_arrow() -> void:
@@ -275,7 +287,7 @@ func _process(delta: float) -> void:
 		if des_ahead.length() > 0.55:
 			des_ahead = des_ahead.normalized() * 0.55
 		_cam_look_ahead = _cam_look_ahead.lerp(des_ahead, 1.0 - exp(-5.0 * delta))
-		var target_cam: Vector3 = player.global_position + _cam_look_ahead
+		var target_cam: Vector3 = player.global_position + _cam_look_ahead + _entry_framing()
 		target_cam.x = clampf(target_cam.x, bmin.x, bmax.x)
 		target_cam.z = clampf(target_cam.z, bmin.z, bmax.z)
 		target_cam.y = player.global_position.y * 0.35
@@ -400,15 +412,15 @@ func _find_guide_target() -> Variant:
 		var field: int = _plantation.get_nearest_ripe_plant_index(player.global_position)
 		if field >= 0: return _plantation.get_plant_position(field)
 	# Prioridades interactivas únicas por sucursal
-	if _branch_dynamics != null and is_instance_valid(_branch_dynamics):
+	if is_instance_valid(_branch_dynamics) and GameState.is_pad_purchased("pad_oven"):
 		if GameState.current_branch_id == "donuts_2" and float(_branch_dynamics.get("cold_level")) <= 25.0 and float(_branch_dynamics.get("cryo_timer")) <= 0.0:
-			return Vector3(-1.5, 0.0, -4.2)
+			return _branch_dynamics._ice_pad_pos
 		if GameState.current_branch_id == "donuts_3":
 			if float(_branch_dynamics.get("boiler_charge")) >= 100.0 and float(_branch_dynamics.get("golden_hour_timer")) <= 0.0:
-				return Vector3(0.0, 0.0, -9.2)
+				return _branch_dynamics._boiler_pos
 			var c_item: String = str(_branch_dynamics.get("contract_item"))
 			if c_item != "" and c_item in player.carried_items:
-				return Vector3(-4.8, 0.0, -7.8)
+				return _branch_dynamics._vault_pos
 
 	if GameState.current_branch_id == "donuts_1" and GameState.tutorial_step == 2 and player.has_item("maiz"):
 		for machine in _machines:
@@ -857,7 +869,7 @@ func _make_cleaner_pad_data() -> Dictionary:
 		cpos = Vector3(-4.8, 0.0, 5.4)
 		cprice = 9500
 	elif GameState.current_branch_id == "donuts_3":
-		cpos = Vector3(-10.5, 0.0, 5.6)
+		cpos = Vector3(-10.55, 0.0, 6.87)
 		cprice = 28000
 	return {
 		"id": "pad_worker_cleaner",
@@ -895,7 +907,7 @@ func _get_extra_table_pos(table_num: int) -> Vector3:
 	if GameState.current_branch_id == "donuts_2":
 		return Vector3(-8.0, 0.0, 5.0) if table_num == 3 else Vector3(-1.8, 0.0, 2.4)
 	if GameState.current_branch_id == "donuts_3":
-		return Vector3(-10.35, 0.0, 2.1) if table_num == 3 else Vector3(-2.2, 0.0, 2.1)
+		return Vector3(-8.71, 0.0, 2.64) if table_num == 3 else Vector3(-2.2, 0.0, 2.64)
 	return Vector3(-7.8, 0.0, 4.8) if table_num == 3 else Vector3(-1.0, 0.0, 3.6)
 
 
@@ -903,7 +915,7 @@ func _spawn_expansion_pads_if_ready() -> void:
 	# Drive-Thru: disponible en cuanto existen mostrador y horno/batidora/prensa.
 	if not GameState.is_pad_purchased("pad_drive_thru") and not _spawned_worker_pads.has("pad_drive_thru"):
 		if GameState.is_pad_purchased("pad_counter") and GameState.is_pad_purchased("pad_oven"):
-			var dt_pos := Vector3(9.18,0,1.28) if GameState.current_branch_id != "donuts_3" else Vector3(9.22,0,-2.59)
+			var dt_pos := Vector3(9.93,0,2.128) if GameState.current_branch_id == "donuts_3" else Vector3(9.625,0,1.92)
 			var dt_price := 3200 if GameState.current_branch_id == "donuts_1" else (16000 if GameState.current_branch_id == "donuts_2" else 55000)
 			var dt_pad_data := {
 				"id": "pad_drive_thru",
@@ -997,6 +1009,7 @@ func _spawn_next_buy_pad() -> void:
 	var pad := BUY_PAD_SCENE.instantiate()
 	add_child(pad)
 	pad.setup(pad_data)
+	pad.require_fresh_entry(player)
 	pad.completed.connect(_on_buy_pad_completed)
 	_active_pad = pad
 	# Primera vez que aparece una plataforma de mejora sin objeto físico: mostrar tarjeta explicativa.
@@ -1046,9 +1059,9 @@ func _spawn_upgrade_decor_if_needed(pad_id: String, play_pop: bool) -> void:
 	if player != null and _upgrade_props.has_method("set_player_ref"):
 		_upgrade_props.call("set_player_ref", player)
 	if pad_id in ["pad_upg_espresso_bar", "pad_h_topping_bar", "pad_c_choco_fountain"]:
-		_spawn_espresso_bar(Vector3(-10.1, 0.0, 2.0), play_pop)
+		_spawn_espresso_bar(Vector3(-11.04 if GameState.current_branch_id == "donuts_3" else -10.1, 0.0, 1.85), play_pop)
 	elif pad_id in ["pad_upg_donut_empire", "pad_h_golden_sundae", "pad_c_royal_crown"]:
-		_spawn_golden_trophy(Vector3(9.8, 0.0, 1.8), play_pop)
+		_spawn_golden_trophy(Vector3(11.48 if GameState.current_branch_id == "donuts_3" else 10.34, 0.0, 0.06), play_pop)
 	else:
 		_upgrade_props.call("spawn_for_pad", pad_id, play_pop)
 
@@ -1188,6 +1201,7 @@ func _apply_unlock(pad_data: Dictionary, play_pop: bool) -> void:
 		return
 	if target == "renovation":
 		plot_manager.unlock_slot("renovation", play_pop)
+		_nav_dirty = true
 		return
 	if target == "drive_thru":
 		_spawn_drive_thru(play_pop)

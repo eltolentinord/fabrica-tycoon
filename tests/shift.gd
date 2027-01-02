@@ -10,6 +10,8 @@ func _ready() -> void:
 	Engine.physics_ticks_per_second = 30
 	var errors := 0
 	for branch in Economy.IDS:
+		if not OS.get_cmdline_user_args().is_empty() and not branch in OS.get_cmdline_user_args():
+			continue
 		var ok := await run_shift(branch)
 		if not ok:
 			errors += 1
@@ -40,6 +42,11 @@ func run_shift(branch: String) -> bool:
 			print((i+1)/30," s  ",summary," stock ",shop.counter.stored_items.size()," ventas ",GameState.units_sold)
 		if GameState.units_sold > 0:
 			break
+	if GameState.units_sold == 0:
+		for worker in shop._helpers:
+			if worker.get_slide_collision_count():
+				print(worker.get_slide_collision(0).get_collider().get_path())
+			print(worker.role_name, " destino ",worker._target_pos," ruta ",worker._path," velocidad ",worker._last_real_speed)
 	var success := GameState.units_sold > 0 and GameState.till > 0
 	shop.queue_free()
 	await get_tree().process_frame

@@ -18,6 +18,7 @@ const ItemStack := preload("res://scripts/utils/item_stack.gd")
 
 var _art := preload("res://scripts/world/shop_art.gd").new()
 var _cashier := preload("res://scripts/world/cashier.gd").new()
+var _stock := {}
 var stored_items: Array[String] = []
 var max_items: int = 12
 var pending_cash: int:
@@ -296,40 +297,39 @@ func _process(delta: float) -> void:
 
 
 func _try_take_from_player() -> void:
-	if stored_items.size() >= max_items: return
-	if _player_in_drop == null or not _player_in_drop.has_method("has_item"):
+	if _player_in_drop == null or _player_in_drop.carried_items.is_empty():
 		return
-	for item in _player_in_drop.carried_items:
-		var item_type: String = str(item)
-		if item_type in ["masa", "pulpa_fria", "grano_tostado"] or not GameState.is_sellable(item_type):
-			continue
-		if _player_in_drop.has_item(item_type):
-			var taken: String = _player_in_drop.take_item(item_type)
-			if taken != "":
-				var target_stack: Node3D = _get_tray_stack_for(taken)
-				GameState.spawn_item_arc(
-					get_parent(),
-					taken,
-					_player_in_drop.global_position + Vector3(0.0, 1.1, 0.0),
-					target_stack.global_position + Vector3(0.0, 0.25, 0.0),
-					0.22
-				)
-				var bounce_node: MeshInstance3D = _active_drop_pad if _active_drop_pad != null else drop_pad
-				var dp_tw := bounce_node.create_tween()
-				dp_tw.tween_property(bounce_node, "scale", Vector3(1.12, 1.0, 1.12), 0.06)
-				dp_tw.tween_property(bounce_node, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK)
-				stored_items.append(taken)
-				_rebuild_product_stack()
-				_play_sfx("drop", randf_range(0.92, 1.08), -4.5)
-				return
+	var item: String = _player_in_drop.carried_items.front()
+	if not _accepts(item):
+		return
+	var dest := _get_tray_stack_for(item).global_position + Vector3.UP*0.25
+	var amount: int = _player_in_drop.unload(item,dest)
+	if not add_product(item,amount):
+		return
+	var pad := _active_drop_pad if _active_drop_pad != null else drop_pad
+	var tw := pad.create_tween()
+	tw.tween_property(pad,"scale",Vector3(1.12,1,1.12),0.06)
+	tw.tween_property(pad,"scale",Vector3.ONE,0.12).set_trans(Tween.TRANS_BACK)
+	_play_sfx("drop",randf_range(0.92,1.08),-4.5)
 
 
-func add_product(item_type: String) -> bool:
-	if stored_items.size() >= max_items: return false
-	if item_type in ["masa", "pulpa_fria", "grano_tostado"] or not GameState.is_sellable(item_type):
+func _accepts(item: String) -> bool:
+	return item not in ["masa","pulpa_fria","grano_tostado"] and GameState.is_sellable(item)
+
+
+func wants_delivery(item: String) -> bool:
+	# Reservar espacio de reposición para cada variedad disponible.
+	var varieties := 1 + int(GameState.is_pad_purchased("pad_glazer")) + int(GameState.is_pad_purchased("pad_decorator"))
+	return _accepts(item) and get_stock_count(item) < ceili(float(max_items)/varieties)
+
+
+func add_product(item_type: String, amount := 1) -> bool:
+	if amount < 1 or not _accepts(item_type):
 		return false
-	stored_items.append(item_type)
-	_rebuild_product_stack()
+	for i in amount:
+		stored_items.append(item_type)
+	_stock[item_type] = get_stock_count(item_type) + amount
+	_draw_stock()
 	return true
 
 
@@ -342,11 +342,7 @@ func has_product_for(item_type: String) -> bool:
 
 
 func get_stock_count(item_type: String) -> int:
-	var n: int = 0
-	for it in stored_items:
-		if it == item_type:
-			n += 1
-	return n
+	return _stock.get(item_type,0)
 
 
 func has_product_for_quality(min_quality: int, _allow_masa: bool = false) -> bool:
@@ -382,7 +378,8 @@ func sell_item_type(item_type: String, mult: float = 1.0, tip_mult: float = 1.0,
 	if idx == -1:
 		return {"sold": false}
 	stored_items.remove_at(idx)
-	_rebuild_product_stack()
+	_stock[item_type] = get_stock_count(item_type) - 1
+	_draw_stock()
 	var tray_stack: Node3D = _get_tray_stack_for(item_type)
 	var front_window: Vector3 = Vector3(tray_stack.global_position.x, global_position.y + 0.95, global_position.z + 1.15)
 	if guest:
@@ -530,27 +527,29 @@ func get_queue_slot_position(slot_index: int) -> Vector3:
 
 
 func _rebuild_product_stack() -> void:
-	var simple_items: Array[String] = []
-	var glaze_items: Array[String] = []
-	var prem_items: Array[String] = []
+	_stock.clear()
 	for it in stored_items:
-		var bucket := _tray_bucket(it)
-		if bucket == GameState.get_mid_product():
-			glaze_items.append(it)
-		elif bucket == GameState.get_top_product():
-			prem_items.append(it)
-		else:
-			simple_items.append(it)
-	_sync_tray_stack(product_stack, simple_items)
-	if _stack_glaze != null:
-		_sync_tray_stack(_stack_glaze, glaze_items)
-	if _stack_prem != null:
-		_sync_tray_stack(_stack_prem, prem_items)
-	_update_tray_badges(simple_items.size(), glaze_items.size(), prem_items.size())
+		_stock[it] = get_stock_count(it)+1
+	_draw_stock()
 
 
-func _sync_tray_stack(container: Node3D, items: Array[String]) -> void:
-	ItemStack.tray(container, items, 24, 0.52)
+func _draw_stock() -> void:
+	var base := GameState.get_base_product()
+	var mid := GameState.get_mid_product()
+	var top := GameState.get_top_product()
+	_sync_tray_stack(product_stack,base)
+	_sync_tray_stack(_stack_glaze,mid)
+	_sync_tray_stack(_stack_prem,top)
+	_update_tray_badges(get_stock_count(base),get_stock_count(mid),get_stock_count(top))
+
+
+func _sync_tray_stack(container: Node3D, item: String) -> void:
+	if not container:
+		return
+	var sample: Array[String] = []
+	sample.resize(mini(6,get_stock_count(item)))
+	sample.fill(item)
+	ItemStack.tray(container,sample,6,0.52)
 
 
 func _rebuild_cash_stack() -> void:

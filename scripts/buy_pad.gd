@@ -46,6 +46,7 @@ func setup(data: Dictionary) -> void:
 	if is_node_ready():
 		_apply_pad_appearance()
 		_refresh_ui()
+		preload("res://scripts/world/appliances.gd").preview(self,str(data.get("target","")))
 		_play_pop_in()
 
 
@@ -167,7 +168,7 @@ func _process(delta: float) -> void:
 	if _sign_holder != null:
 		GameState.animate_sign_board(_sign_holder, _holo_time, 1.05)
 
-	if _is_completed or _player_inside == null:
+	if _wait_for_exit or _is_completed or _player_inside == null:
 		return
 
 	if not _is_player_standing(_player_inside):
@@ -246,6 +247,8 @@ func _complete_purchase() -> void:
 	if _is_completed:
 		return
 	_is_completed = true
+	if has_node("Maqueta"):
+		$Maqueta.hide()
 	Input.vibrate_handheld(45)
 	tick_sound.stream = SoundFX.get_tone("buy")
 	tick_sound.pitch_scale = 1.0
@@ -266,6 +269,14 @@ func _is_player_standing(body: Node3D) -> bool:
 	return true
 
 
+# Las mejoras utilizan un mismo atril. Una compra nueva requiere volver a pisarlo.
+var _wait_for_exit := false
+
+func require_fresh_entry(player: Node3D) -> void:
+	var offset := (position-player.position).abs()
+	_wait_for_exit = maxf(offset.x,offset.z)<1.22
+
+
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player"):
 		_player_inside = body
@@ -276,6 +287,7 @@ func _on_body_entered(body: Node3D) -> void:
 
 func _on_body_exited(body: Node3D) -> void:
 	if body == _player_inside:
+		_wait_for_exit = false
 		_player_inside = null
 		_stand_timer = 0.0
 		_pay_accumulator = 0.0

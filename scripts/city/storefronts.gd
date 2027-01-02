@@ -132,7 +132,12 @@ static func _palace(m: Model) -> void:
 			m.tube(Vector3(x,y,1.54),1.01,0.18,GOLD,1,Vector3.ZERO,8)
 		for j in [-1,0,1]:
 			m.tube(Vector3(x+sin(j*0.785)*0.9,1.72,1.54+cos(j*0.785)*0.9),0.07,1.74,GOLD)
-		m.ball(Vector3(x,4.05,1.54),Vector3(2.03,2.14,2.03),"513364")
+		m.ball(Vector3(x,4.05,1.54),Vector3(2.03,2.14,2.03),"36345f")
+		for j in 8:
+			var a := j*TAU/8.0
+			var v := Vector3(sin(a),0,cos(a))
+			m.box(Vector3(x,4.56,1.54)+v*0.83,Vector3(0.074,1.02,0.069),GOLD,Vector3(-0.478,a,0))
+			m.box(Vector3(x,5.008,1.54)+v*0.36,Vector3(0.074,0.752,0.069),GOLD,Vector3(-1.116,a,0))
 		m.tube(Vector3(x,5.15,1.54),0.14,0.69,GOLD,0.1)
 		m.ball(Vector3(x,5.49,1.54),Vector3.ONE*0.29,GOLD)
 		_window(m,side*1.46,2.09,0.54,GOLD)
@@ -160,25 +165,54 @@ static func build(parent: Node3D, index: int, pos: Vector3, tier: int) -> Node3D
 	var m := Model.new()
 	m.soft(Vector3(0,0.058,0.392),Vector3(7.403,0.139,5.69),0.611,[COCOA,"25899c","5e2c3d"][index])
 	m.soft(Vector3(0,0.14,0.392),Vector3(7.347,0.115,5.622),0.599,[CREAM,"fff3de",GOLD][index])
+	# Al comprar terreno el propio edificio crece sobre el jardín. Las parcelas
+	# bloqueadas muestran la fachada insignia de la sucursal por descubrir.
+	var shell := Model.new()
 	match index:
-		0: _donut(m)
-		1: _pop(m)
-		2: _palace(m)
+		0: _donut(shell)
+		1: _pop(shell)
+		2: _palace(shell)
+	var extent: float = [1.0,0.772,0.824,0.888,0.91,0.962,1.0,1.0][tier]
+	if tier in [1,2,3]:
+		for side in [-1,1]:
+			for j in 5:
+				var p := Vector3(3.403*side,0.435,-1.526+0.854*j)
+				m.ball(p,Vector3(0.586,0.629,0.959),"43ad64")
+				m.ball(p+Vector3.UP*0.337,Vector3.ONE*0.216,[CREAM,BERRY,GOLD][j%3])
+	if tier >= 2:
+		var sill := Vector3(0,0.218,2.99)
+		m.soft(sill,Vector3(2.016,0.098,0.896),0.147,[BERRY,TEAL,"b62651"][index])
+		for side in [-1,1]:
+			m.box(sill+Vector3(0.833*side,0.056,0),Vector3(0.045,0.019,0.724),GOLD)
+	if tier >= 3:
+		for side in [-1,1]:
+			var pipe := Vector3(side*2.261,3.918,-1.415)
+			var trim: String = [COCOA,TEAL,"373259"][index]
+			m.tube(pipe,0.301,1.25,trim,0.875)
+			m.tube(pipe+Vector3.UP*0.631,0.33,0.141,GOLD)
+			m.tube(pipe+Vector3.UP*0.711,0.217,0.028,GLASS)
+			if tier >= 5:
+				m.tube(pipe+Vector3.UP*0.844,0.417,0.273,trim,0.13)
+				m.ball(pipe+Vector3.UP*1.041,Vector3.ONE*0.207,GOLD)
 	for side in [-1,1]:
 		m.tube(Vector3(1.29*side,0.37,2.99),0.27,0.62,"c56544",1.26)
 		m.ball(Vector3(1.29*side,0.89,2.99),Vector3(0.82,1,0.82),"58bb44")
 		if tier >= 1:
 			for j in 3:
 				m.ball(Vector3(1.29*side+(j-1)*0.19,1.21,3.18),Vector3.ONE*0.23,CREAM if j%2 else BERRY)
-		if tier >= 2:
+		if tier >= 4:
 			m.tube(Vector3(side*2.73,1.02,3.39),0.06,2,COCOA)
 			m.tube(Vector3(side*2.73,2.07,3.39),0.91,0.55,[BERRY,TEAL,GOLD][index],0.12)
 			m.tube(Vector3(side*2.73,0.76,3.39),0.57,0.1,CREAM)
 			for j in [-1,1]:
 				m.tube(Vector3(side*2.73+j*0.7,0.29,3.39),0.23,0.51,COCOA)
 				m.tube(Vector3(side*2.73+j*0.7,0.57,3.39),0.29,0.14,GOLD)
-		if tier >= 3:
+		if tier >= 7:
 			m.tube(Vector3(2*side,4.71,-1.31),0.05,2.82,GOLD)
 			m.box(Vector3(2.43*side,5.79,-1.31),Vector3(0.82,0.62,0.08),BERRY)
 			m.ball(Vector3(2*side,6.14,-1.31),Vector3.ONE*0.24,GOLD)
-	return m.build(parent,["Donuteria","Pop","Real"][index],pos)
+	var plot := m.build(parent,["Donuteria","Pop","Real"][index],pos)
+	var building := shell.build(plot,"Edificio")
+	building.scale = Vector3(extent,0.49+extent*0.51,0.56+extent*0.44)
+	building.position.z = (1.0-building.scale.z)*2.38
+	return plot
